@@ -1,11 +1,9 @@
-import { outfits } from "./career.js";
 import { joint, bindBody, animate } from "./rig.js";
 import * as T from "three";
 const cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(0.5, 16, 12),
   rock = new T.DodecahedronGeometry(0.5),
-  tube = new T.CylinderGeometry(0.5, 0.5, 1, 12),
-  cone = new T.ConeGeometry(0.5, 1, 9);
+  tube = new T.CylinderGeometry(0.5, 0.5, 1, 12);
 const mats = new Map();
 export function group(parent, x = 0, y = 0, z = 0) {
   const g = new T.Group();
@@ -63,7 +61,7 @@ export function stage(canvas) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {
       left: -29,
       right: 29,
@@ -107,92 +105,115 @@ export function stage(canvas) {
     },
   };
 }
-export const palettes = [
-  ["#392440", "#fa4280", "#613cff", "#f88823"],
-  ["#ff5929", "#00bba9", "#6444ee", "#ef3677"],
-  ["#202845", "#396da4", "#385545", "#723994"],
-];
-export function avatar(
-  parent,
-  { female, hair, body, legs, outfit = 0 },
-  bot = false,
-) {
-  const kit = outfits[outfit] || outfits[0];
-  const g = group(parent),
-    skin = "#c97951",
-    dark = "#191a34",
-    white = "#fff6de",
-    j = bot ? "#dc2640" : kit.base || palettes[1][body],
-    pant = kit.legs || palettes[2][legs],
-    locks = palettes[0][hair];
+
+export function wooden(parent) {
+  const toy = group(parent);
+  for (const side of [-1, 1]) {
+    part(
+      toy,
+      "#b3682e",
+      side * 0.044,
+      0.05,
+      0.23,
+      0.083,
+      0.91,
+      0.088,
+      tube,
+    ).rotation.x = Math.PI / 2;
+    part(toy, "#704222", side * 0.043, 0.05, 0.688, 0.043, 0.045, 0.008, ball);
+    part(toy, "#623117", side * 0.085, 0.05, 0.19, 0.005, 0.009, 0.66);
+  }
+  part(toy, "#995025", 0, -0.035, 0.08, 0.15, 0.11, 0.65);
+  part(toy, "#864220", 0, -0.145, -0.035, 0.115, 0.3, 0.13).rotation.x = 0.33;
+  for (const z of [-0.14, 0.29, 0.57])
+    for (let i = 0; i < 4; i++)
+      part(
+        toy,
+        z === 0.29 ? "#36251c" : "#e0b86d",
+        0,
+        0.037,
+        z + i * 0.016,
+        0.224,
+        0.019,
+        0.214,
+        tube,
+      ).rotation.x = 1.57 + 0.04 * (i % 2);
+  batch(toy);
+  return toy;
+}
+export function avatar(parent, { skin: index = 0 }) {
+  const female = index === 1,
+    skin = ["#854129", "#753722", "#67301e", "#90472c"][index],
+    j = ["#edcd91", "#b82c19", "#eb3e21", "#727443"][index],
+    pant = ["#ead5b1", "#a62719", "#b82612", "#9b5a32"][index],
+    trim = female ? "#ffc74d" : "#ffdf9b",
+    g = group(parent),
+    dark = "#2b1813",
+    locks = "#21130f",
+    white = "#fff6de";
   const hips = joint(g, "hips", 0, 0.93),
     torso = joint(hips, "spine", 0, 0.01),
     neck = joint(torso, "neck", 0, 0.62),
     head = joint(neck, "head", 0, 0.22);
   part(hips, pant, 0, 0, 0, 0.53, 0.33, 0.39, ball);
   part(torso, j, 0, 0.32, 0, female ? 0.53 : 0.64, 0.78, 0.41, ball);
-  part(torso, dark, 0, 0.06, 0, 0.51, 0.1, 0.4, tube);
-  part(torso, white, 0, 0.34, 0.195, 0.037, 0.49, 0.03);
+
   part(torso, skin, 0, 0.6, 0, 0.21, 0.26, 0.2, tube);
-  part(torso, j, 0, 0.56, -0.08, 0.64, 0.24, 0.57, ball);
-  part(torso, dark, 0, 0.3, -0.216, 0.39, 0.46, 0.18);
-  part(torso, j, 0, 0.28, -0.32, 0.31, 0.24, 0.05);
-  part(torso, white, 0, 0.28, -0.35, 0.2, 0.045, 0.02);
-  const trim = kit.trim || white;
-  for (const s of [-1, 1]) {
-    part(torso, dark, s * 0.162, 0.366, 0.15, 0.066, 0.42, 0.099).rotation.z =
-      -s * 0.16;
-    part(torso, trim, s * 0.17, 0.37, 0.207, 0.067, 0.052, 0.021);
-    part(torso, dark, s * 0.162, 0.155, 0.163, 0.142, 0.14, 0.106);
-    part(torso, trim, s * 0.162, 0.165, 0.222, 0.09, 0.024, 0.022);
-    part(hips, dark, s * 0.25, 0.017, 0, 0.113, 0.13, 0.22);
-  }
-  if (kit.trim) {
-    part(torso, trim, 0, 0.5, -0.316, 0.32, 0.077, 0.043);
-    part(torso, trim, 0, 0.58, 0.06, 0.565, 0.137, 0.42, ball);
-    part(head, trim, 0, 0.165, 0, 0.675, 0.081, 0.585, tube);
-  }
+  part(torso, j, 0, 0.255, 0, 0.577, 0.485, 0.398, tube);
+  for (const y of [0.067, 0.49])
+    part(torso, trim, 0, y, 0, 0.585, 0.029, 0.408, tube);
+  if (female)
+    for (let i = 0; i < 14; i++) {
+      const a = (i * Math.PI) / 7;
+      for (const y of [0.16, 0.37])
+        part(
+          torso,
+          i % 2 ? trim : dark,
+          0.285 * Math.sin(a),
+          y,
+          0.2 * Math.cos(a),
+          0.077,
+          0.141,
+          0.072,
+          rock,
+        );
+    }
   part(head, skin, 0, -0.044, 0.267, 0.056, 0.062, 0.059, ball);
   part(head, skin, 0, 0.025, 0, 0.62, 0.65, 0.56, ball);
-  part(head, "#27324a", 0, 0.245, -0.01, 0.69, 0.24, 0.62, tube);
-  part(head, kit.trim || "#f4df6a", 0, 0.245, 0.34, 0.58, 0.055, 0.11, tube);
-  part(head, locks, 0, 0.13, -0.066, 0.67, 0.61, 0.59, ball);
-  if (female) {
-    for (const side of [-1, 1]) {
-      part(head, locks, side * 0.316, 0.293, -0.116, 0.321, 0.35, 0.329, ball);
-      part(head, locks, side * 0.271, 0.047, 0.085, 0.103, 0.445, 0.14, ball);
-      part(
-        head,
-        "#ffdf33",
-        side * 0.312,
-        -0.055,
-        0.036,
-        0.062,
-        0.081,
-        0.058,
-        ball,
-      );
-    }
+
+  part(head, locks, 0, 0.164, -0.053, 0.646, 0.438, 0.573, ball);
+  for (let i = 0; i < 50; i++) {
+    const a = i * 2.4,
+      r = Math.sqrt(i / 50);
+    part(
+      head,
+      locks,
+      0.278 * r * Math.sin(a),
+      0.381 - 0.16 * r * r,
+      0.246 * r * Math.cos(a) - 0.04,
+      0.115,
+      0.108,
+      0.118,
+      rock,
+    );
   }
   if (female)
-    part(head, locks, 0, 0.26, 0.079, 0.635, 0.298, 0.389, ball).rotation.z =
-      0.19;
-  else
-    for (let i = -2; i <= 2; i++) {
-      const tuft = part(
-        head,
-        locks,
-        i * 0.112,
-        0.309 - Math.abs(i) * 0.033,
-        0.117,
-        0.236,
-        0.295,
-        0.324,
-        rock,
-      );
-      tuft.rotation.z = -0.64;
-      tuft.rotation.x = i * 0.28;
-    }
+    for (const s of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        part(
+          head,
+          locks,
+          s * (0.21 + 0.025 * i),
+          0.31 - i * 0.045,
+          -0.16 - 0.025 * i,
+          0.12,
+          0.12,
+          0.12,
+          ball,
+        );
+        if (i === 5)
+          part(head, trim, s * 0.335, 0.04, -0.29, 0.078, 0.09, 0.078, ball);
+      }
   const mouth = joint(head, "mouth", 0, -0.111, 0.252);
   part(mouth, dark, 0, 0, 0, 0.11, 0.022, 0.026, ball);
   const eyes = [];
@@ -209,31 +230,27 @@ export function avatar(
     part(pupil, dark, 0, 0, 0.012, 0.066, 0.093, 0.018, ball);
     part(pupil, white, -0.013, 0.028, 0.025, 0.027, 0.028, 0.009, ball);
     part(brow, locks, 0, 0, 0, 0.16, 0.035, 0.043, ball);
-    part(head, dark, s * 0.305, 0.026, -0.013, 0.075, 0.177, 0.154, ball);
-    part(head, trim, s * 0.342, 0.025, -0.013, 0.022, 0.097, 0.094, ball);
     const leg = joint(hips, "thigh" + s, s * 0.144),
       arm = joint(torso, "arm" + s, s * (female ? 0.286 : 0.335), 0.47);
     part(leg, pant, 0, -0.24, 0, 0.27, 0.62, 0.32, ball);
     const knee = joint(leg, "shin" + s, 0, -0.44);
-    part(knee, pant, 0, -0.145, 0.01, 0.207, 0.43, 0.225, tube);
-    part(knee, dark, 0, -0.03, 0.101, 0.19, 0.191, 0.082);
-    part(knee, j, 0, -0.28, 0.01, 0.219, 0.055, 0.23, tube);
+
+    part(knee, skin, 0, -0.156, 0, 0.194, 0.493, 0.198, ball);
+    part(leg, pant, 0, -0.217, 0, 0.285, 0.411, 0.33, tube);
     const ankle = joint(knee, "foot" + s, 0, -0.36);
-    part(ankle, white, 0, -0.063, 0.057, 0.26, 0.105, 0.395);
-    part(ankle, dark, 0, 0, 0.06, 0.253, 0.208, 0.399, ball);
-    part(ankle, j, 0, 0.026, 0.169, 0.17, 0.055, 0.12);
+    part(ankle, skin, 0, -0.039, 0.065, 0.204, 0.173, 0.36, ball);
     part(arm, j, 0, -0.133, 0, 0.252, 0.4, 0.29, ball);
     part(arm, trim, 0, -0.224, 0, 0.235, 0.063, 0.253, tube);
     const elbow = joint(arm, "forearm" + s, 0, -0.294),
       hand = joint(elbow, "hand" + s, 0, -0.281);
     part(elbow, skin, 0, -0.112, 0.032, 0.172, 0.42, 0.19, ball);
-    part(hand, dark, 0, -0.015, 0.026, 0.164, 0.205, 0.19, ball);
+    part(hand, skin, 0, -0.015, 0.026, 0.164, 0.205, 0.19, ball);
     part(hand, j, 0, 0.07, 0.016, 0.174, 0.057, 0.184, tube);
-    part(hand, dark, -s * 0.074, -0.012, 0.086, 0.09, 0.125, 0.09, ball);
+    part(hand, skin, -s * 0.074, -0.012, 0.086, 0.09, 0.125, 0.09, ball);
     for (let finger = 0; finger < 3; finger++)
       part(
         hand,
-        dark,
+        skin,
         0,
         -0.087,
         finger * 0.052 - 0.02,
@@ -246,85 +263,9 @@ export function avatar(
     limbs.push({ leg, knee, ankle, arm, elbow, hand, s });
   }
   const mesh = bindBody(g);
-  const blaster = group(torso, 0.237, 0.31, 0.38);
-  part(blaster, dark, 0, 0, 0.14, 0.14, 0.165, 0.66);
-  part(blaster, "#32dbff", 0, 0.05, 0.17, 0.15, 0.052, 0.44);
-  part(blaster, dark, 0, 0, 0.54, 0.08, 0.085, 0.25);
-  blaster.visible = false;
-  const glow = part(blaster, "#9effff", 0, 0, 0.71, 0.21, 0.21, 0.29, ball);
-  glow.material = new T.MeshBasicMaterial({ color: "#9dffff" });
+
+  const blaster = wooden(torso),
+    glow = group(blaster);
   const rig = { hips, torso, head, limbs, blaster, eyes, mouth, glow };
   return { g, mesh, rig, pose: (...args) => animate(rig, ...args) };
 }
-export function plane(parent) {
-  const g = group(parent),
-    orange = "#ff7220",
-    navy = "#293757";
-  part(g, orange, 0, 0, 0, 4, 4, 18, ball);
-  part(g, navy, 0, 0.72, -5.9, 3.22, 2.05, 4, ball);
-  part(g, "#fff4d6", 0, 0.1, 0, 4.09, 1.28, 17.6, ball);
-  for (const s of [-1, 1]) {
-    part(g, orange, s * 5.3, 0.1, 0, 11, 0.51, 3.16).rotation.y = -s * 0.16;
-    part(g, navy, s * 10, 0.13, 0.78, 1.31, 0.54, 3.17);
-    part(g, navy, s * 4, -0.39, -0.96, 1.83, 1.8, 4.2, ball);
-    part(g, orange, s * 4, -0.4, -2.53, 1.6, 1.6, 1, ball);
-    part(g, navy, s * 2, 1.15, 7, 5, 0.27, 1.78);
-  }
-  part(g, orange, 0, 1.74, 7, 0.45, 4, 2.49).rotation.x = 0.34;
-  batch(g);
-  return g;
-}
-export function canopy(parent) {
-  const g = group(parent);
-  for (let i = -4; i <= 4; i++) {
-    const y = 4.4 - i * i * 0.055;
-    part(
-      g,
-      i % 2 ? "#fc5535" : "#ffca39",
-      i * 0.66,
-      y,
-      0,
-      0.97,
-      0.59,
-      2.95,
-      ball,
-    ).rotation.z = -i * 0.14;
-    if (Math.abs(i) === 3)
-      part(
-        g,
-        "#21223b",
-        i * 0.66 * 0.61,
-        2.88,
-        0,
-        0.036,
-        2.61,
-        0.036,
-      ).rotation.z = -i * 0.215;
-  }
-  batch(g);
-  return g;
-}
-export function tree(g, x, z, size) {
-  const p = group(g, x, 0, z);
-  p.scale.setScalar(size);
-  part(p, "#734032", 0, 1, 0, 0.43, 2, 0.43, tube);
-  if (x > 0) {
-    for (let i = 0; i < 3; i++)
-      part(
-        p,
-        ["#146451", "#198462", "#43ae61"][i],
-        0,
-        2 + i * 0.85,
-        0,
-        3 - i * 0.6,
-        2.68,
-        3 - i * 0.6,
-        cone,
-      );
-  } else {
-    part(p, "#218758", 0, 2.53, 0, 3.5, 3, 3.5, rock);
-    part(p, "#72bd45", -0.5, 3.16, 0.1, 2.7, 2.6, 2.7, rock);
-  }
-  part(p, "#55943a", 0, 0.018, 0, 3.47, 0.02, 2.71, tube);
-}
-export { tube, rock, ball, cone };
