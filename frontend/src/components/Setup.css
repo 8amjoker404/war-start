@@ -331,3 +331,22 @@ main.studio {
     gap: 6px;
   }
 }
+.setup .portraitZoom {
+  position: absolute;
+  top: 62%;
+  right: 5%;
+  width: 18%;
+  height: min(5vh, 3.45vw);
+  gap: 0.55em;
+  background: #102667db;
+  font-size: 0.9em;
+}
+@media (max-aspect-ratio: 1/1) {
+  .setup .portraitZoom {
+    top: 52%;
+    right: auto;
+    left: 4%;
+    width: 40%;
+    height: 4.5vh;
+  }
+}

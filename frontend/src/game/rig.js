@@ -81,7 +81,7 @@ function sample(data, start, count, phase, k) {
   );
 }
 export function animate(
-  { hips, torso, head, blaster, limbs, eyes, mouth, glow },
+  { hips, torso, head, blaster, limbs, glow, portrait },
   t,
   mode,
   speed = 0,
@@ -135,17 +135,13 @@ export function animate(
   const kick = motion?.kick || 0,
     flinch = motion?.flinch || 0;
   const blink = Math.max(0, 1 - Math.abs((t % 3.65) - 1.8) * 11);
-  for (const { eye, pupil, brow, s } of eyes) {
-    eye.scale.y = Math.max(0.045, 1 - blink - flinch * 0.72);
-    pupil.position.x = 0.016 * Math.sin(t * 1.27);
-    brow.rotation.z = s * (0.13 + (motion?.aim || 0) * 0.17 + flinch * 0.25);
-    brow.position.y =
-      0.128 + 0.007 * Math.sin(t * 2 + s * 0.25) + flinch * 0.027;
-  }
   head.rotation.y = 0.098 * Math.sin(t * 1.15) * (1 - speed);
   head.rotation.x += flinch * 0.2;
-  mouth.scale.y = 1 + flinch * 2.4 + speed * (1 + Math.sin(t * 6)) * 0.67;
-  mouth.rotation.z = 0.09 * Math.sin(t * 1.9);
+  portrait.morphTargetInfluences[0] = Math.min(1, blink + flinch * 0.7);
+  portrait.morphTargetInfluences[1] = Math.min(
+    1,
+    kick + 0.18 * speed * (1 + Math.sin(t * 6)),
+  );
   torso.rotation.x -= kick * 0.09 + flinch * 0.16;
   glow.visible = kick > 0.38;
   blaster.visible = fight || mode === "preview";

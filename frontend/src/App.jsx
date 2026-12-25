@@ -92,16 +92,15 @@ function Match({ look, finish, menu, help }) {
   );
 }
 export default function App() {
-  const [look, pick] = useState(
-      () =>
-        JSON.parse(localStorage.warLook || "null") || {
-          skin: 0,
-          hair: 0,
-          body: 0,
-          legs: 0,
-          outfit: 0,
-        },
-    ),
+  const [look, pick] = useState(() => {
+      const {
+        skin = 1,
+        body = 0,
+        legs = 0,
+        outfit = 0,
+      } = JSON.parse(localStorage.warLook || "null") || {};
+      return { skin: skin === 0 ? 0 : 1, body, legs, outfit };
+    }),
     [sound, toggle] = useState(() => localStorage.muted !== "yes"),
     [screen, set] = useState("home"),
     [help, open] = useState(false),

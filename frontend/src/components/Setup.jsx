@@ -6,17 +6,19 @@ import {
   ChevronRight,
   Check,
   Rotate3D,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { outfits, level } from "../game/career";
 import Preview from "./Preview";
 import "./Setup.css";
 
 const styles = {
-  hair: ["#533128", "#231616", "#301b12"],
-  body: ["#d79751", "#ca3224", "#ffdda0", "#267e69"],
-  legs: ["#bd8d52", "#a52721", "#e9d7b9", "#353f72"],
+  body: ["#e9ad44", "#ca3224", "#ffdda0", "#267e69"],
+  legs: ["#25465a", "#a52721", "#e9d7b9", "#353f72"],
 };
 export default function Setup({ look, change, play }) {
+  const [closeUp, setCloseUp] = useState(false);
   const [pose, setPose] = useState("Idle");
   const [saving, save] = useState(false);
   const [error, setError] = useState(false);
@@ -46,12 +48,16 @@ export default function Setup({ look, change, play }) {
     change({
       ...look,
       [key]: (look[key] + count + n) % count,
-      ...(key === "hair" ? {} : { outfit: 0 }),
+      outfit: 0,
     });
   }
   return (
     <section className="setup">
-      <Preview look={look} pose={pose} />
+      <Preview look={look} pose={pose} closeUp={closeUp} />
+      <button className="portraitZoom" onClick={() => setCloseUp((v) => !v)}>
+        {closeUp ? <ZoomOut size={17} /> : <ZoomIn size={17} />}
+        {closeUp ? "Full body" : "Close-up"}
+      </button>
       <div className="inspect">
         <select
           aria-label="Preview animation"
@@ -72,13 +78,11 @@ export default function Setup({ look, change, play }) {
           CREATE <b>YOUR LOOK</b>
         </h1>
         <div className="sex">
-          {["Male", "Female"].map((name, i) => (
+          {["Tobi", "Ada"].map((name, i) => (
             <button
               key={name}
               aria-pressed={look.skin === i}
-              onClick={() =>
-                change({ ...look, skin: i, hair: 0, body: 0, legs: 0 })
-              }
+              onClick={() => change({ ...look, skin: i, body: 0, legs: 0 })}
             >
               {name}
             </button>
@@ -94,15 +98,14 @@ export default function Setup({ look, change, play }) {
             </button>
             <i
               style={{
-                background:
-                  look.outfit && key !== "hair"
-                    ? outfits[look.outfit][key === "body" ? "base" : "legs"]
-                    : look.skin === 1 && !look[key] && key !== "hair"
-                      ? "#c52f1c"
-                      : colors[look[key]],
+                background: look.outfit
+                  ? outfits[look.outfit][key === "body" ? "base" : "legs"]
+                  : look.skin === 1 && !look[key]
+                    ? "#c52f1c"
+                    : colors[look[key]],
               }}
             />
-            {key}
+            {key === "body" ? "Shirt" : "Shorts"}
             <button aria-label={"Next " + key} onClick={() => cycle(key, 1)}>
               <ChevronRight />
             </button>

@@ -18,10 +18,14 @@ Open the printed URL. Choose your look, drag to rotate the model and choose an a
 
 Open [Tobi](frontend/public/characters/Tobi.glb) or [Ada](frontend/public/characters/Ada.glb) in Blender through **File → Import → glTF 2.0**. Select the armature and use the Action Editor to switch clips. Compare silhouettes and gestures against the [pose sheet](ui/charater-sheet.jpeg) and [male](ui/home/male.jpeg) and [female](ui/home/femaie.jpeg) setup references.
 
-The game constructs its characters from code. The GLBs are editable snapshots. Changes made in Blender will stay in the edited file until a model loader is added. Keep edited copies elsewhere because the export script overwrites both defaults.
+![Tobi and Ada](characters.png)
+
+The default characters use the head geometry and baked colors from the two supplied cartoon models in `ui/glbs`. The source meshes have static poses. The game attaches their adapted faces to its animated skeletons and uses morph targets for blinking and mouth movement. Tobi wears a number 11 shirt, and Ada has twin puffs. The wardrobe and bots use only Tobi and Ada. Each side of Ada’s patterned shorts is bound to the corresponding thigh so the fabric moves with her stride.
 
 | Source | What to change |
 | --- | --- |
+| [portraits.mjs](frontend/scripts/portraits.mjs) | Adapt the two cartoon models and bake face details |
+| [characters.js](frontend/src/game/characters.js) | Load the Tobi and Ada portraits |
 | [models.js](frontend/src/game/models.js) | Face, hair, garments, joint placement and wooden toy |
 | [rig.js](frontend/src/game/rig.js) | Bone binding, walking and running, hand placement, animation previews |
 | [capture.json](frontend/src/game/capture.json) | Existing walk, run and jump samples |
@@ -30,7 +34,7 @@ The game constructs its characters from code. The GLBs are editable snapshots. C
 | [simulation.js](frontend/src/game/simulation.js) | Bot decisions, movement and tagging |
 | [site.js](frontend/src/game/site.js) and [surroundings.js](frontend/src/game/surroundings.js) | Materials, buildings, plants and skyline |
 
-To regenerate the defaults after changing the source, run `node scripts/export-characters.mjs` in `frontend`. Each clip lasts two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
+To rebuild the two character GLBs, run `node scripts/export-characters.mjs` in `frontend`. Each clip lasts two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
 
 ## Play
 

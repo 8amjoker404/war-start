@@ -3,9 +3,13 @@ import * as T from "three";
 import { showPose } from "../game/rig";
 import { stage, avatar, part } from "../game/models";
 
-export default function Preview({ look, pose }) {
+export default function Preview({ look, pose, closeUp }) {
   const ref = useRef();
   const current = useRef(pose);
+  const zoom = useRef(closeUp);
+  useEffect(() => {
+    zoom.current = closeUp;
+  }, [closeUp]);
   useEffect(() => {
     current.current = pose;
   }, [pose]);
@@ -13,6 +17,7 @@ export default function Preview({ look, pose }) {
     const el = ref.current;
     const { renderer, scene, cam, dispose, sun } = stage(el);
     const model = avatar(scene, look);
+    const headPosition = new T.Vector3();
     const disc = new T.CylinderGeometry(0.5, 0.5, 1, 12);
     for (const [y, r, h, c] of [
       [-0.21, 2.19, 0.18, "#101956"],
@@ -65,12 +70,19 @@ export default function Preview({ look, pose }) {
       cam.position.set(
         0,
         current.current === "Prone" ? 3.65 : 2.05,
-        Math.max(jumping ? 5.85 : 4.78, 4.25 / cam.aspect),
+        Math.max(jumping ? 5.85 : 5.05, 4.25 / cam.aspect),
       );
       cam.lookAt(0, jumping ? 1.26 : 1.03, 0);
       model.g.rotation.y = turn + Math.sin(ms * 0.00086) * 0.055;
       model.g.position.y = 0.035;
       showPose(model, current.current, ms / 1000);
+      if (zoom.current) {
+        model.rig.head.getWorldPosition(headPosition);
+        cam.position.copy(headPosition);
+        cam.position.y += 0.12;
+        cam.position.z += Math.max(2.25, 2.35 / cam.aspect);
+        cam.lookAt(headPosition.x, headPosition.y - 0.065, headPosition.z);
+      }
       renderer.render(scene, cam);
     });
     return () => {

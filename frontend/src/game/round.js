@@ -72,7 +72,7 @@ export function startRound(canvas, controls, look, update, finish) {
   toy.rotation.order = "YXZ";
   toy.rotation.y = Math.PI - 0.22;
   const ball = new T.SphereGeometry(0.5, 12, 8);
-  const tone = ["#9d5033", "#934529", "#803d24", "#a3522f"][skin];
+  const tone = ["#995035", "#85462e"][skin];
   for (const z of [-0.04, 0.34]) {
     part(toy, tone, 0, -0.12, z, 0.18, 0.19, 0.17, ball);
     part(
@@ -127,7 +127,11 @@ export function startRound(canvas, controls, look, update, finish) {
       yaw = human.p.yaw;
       pitch = pose = 0;
       jump = fire = human.trigger = false;
-      for (let i = 1; i < 8; i++) room.seats.set(i, player(i, i % 4, true));
+      for (let i = 1; i < 8; i++) {
+        const bot = player(i, i % 2, true);
+        bot.p.look = { skin: bot.p.skin, outfit: Math.floor(i / 2) };
+        room.seats.set(i, bot);
+      }
     }
     human.input = {
       ...direction(keys, axis),

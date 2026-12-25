@@ -10,6 +10,12 @@ export async function characterFile(look) {
   const clips = poses.map((pose) => {
     const times = Array.from({ length: 49 }, (_, i) => i / 24);
     const tracks = [];
+    if (rig.portrait)
+      tracks.push({
+        node: rig.portrait,
+        property: "morphTargetInfluences",
+        values: [],
+      });
     g.traverse((node) => {
       if (!node.isBone && node !== rig.blaster) return;
       for (const property of ["position", "quaternion", "scale"])
@@ -18,7 +24,10 @@ export async function characterFile(look) {
     for (const time of times) {
       showPose(model, pose, time);
       for (const { node, property, values } of tracks) {
-        const value = node[property].toArray();
+        const value =
+          property === "morphTargetInfluences"
+            ? node[property]
+            : node[property].toArray();
         values.push(
           ...(node === rig.blaster && property === "scale" && !node.visible
             ? [0.001, 0.001, 0.001]
@@ -31,9 +40,11 @@ export async function characterFile(look) {
       2,
       tracks.map(({ node, property, values }) => {
         const Track =
-          property === "quaternion"
-            ? T.QuaternionKeyframeTrack
-            : T.VectorKeyframeTrack;
+          property === "morphTargetInfluences"
+            ? T.NumberKeyframeTrack
+            : property === "quaternion"
+              ? T.QuaternionKeyframeTrack
+              : T.VectorKeyframeTrack;
         return new Track(node.name + "." + property, times, values);
       }),
     );
