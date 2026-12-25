@@ -4,11 +4,9 @@ import {
   VolumeX,
   Maximize,
   Minimize,
-  Gamepad2,
-  Play,
-  MapPin,
+  CircleHelp,
+  Skull,
   Users,
-  Check,
   X,
   Menu,
   Heart,
@@ -21,22 +19,21 @@ import { startRound, unlock } from "./game/round";
 import "@fontsource/anton/400.css";
 import "./App.css";
 
-const cast = ["Tobi", "Ada", "Chidi", "Seyi"];
-const photos = ["-t", "-g", "-yb", ""];
-function Match({ skin, finish, menu, help }) {
+import Setup from "./components/Setup";
+function Match({ look, finish, menu, help }) {
   const canvas = useRef(),
     controls = useRef();
   const [hud, update] = useState({});
   useEffect(() => {
     let stop;
     const frame = requestAnimationFrame(() => {
-      stop = startRound(canvas.current, controls.current, skin, update, finish);
+      stop = startRound(canvas.current, controls.current, look, update, finish);
     });
     return () => {
       cancelAnimationFrame(frame);
       stop?.();
     };
-  }, [skin, finish]);
+  }, [look, finish]);
   return (
     <section ref={controls} className="match">
       <canvas ref={canvas} />
@@ -52,8 +49,8 @@ function Match({ skin, finish, menu, help }) {
       </button>
       {hud.wait !== 0 ? (
         <div className="wait">
-          <small>THE COMPOUND</small>
-          <h2>{hud.wait ? "Starting in " + hud.wait : "Connecting…"}</h2>
+          <small>THE COMPOUND · WARRI, NIGERIA</small>
+          <h2>{hud.wait ? "Starting in " + hud.wait : "Getting ready…"}</h2>
           {hud.wait > 0 && <p>Explore the compound · Tagging starts at zero</p>}
         </div>
       ) : (
@@ -95,7 +92,16 @@ function Match({ skin, finish, menu, help }) {
   );
 }
 export default function App() {
-  const [skin, pick] = useState(() => Number(localStorage.playerSkin) || 0),
+  const [look, pick] = useState(
+      () =>
+        JSON.parse(localStorage.warLook || "null") || {
+          skin: 0,
+          hair: 0,
+          body: 0,
+          legs: 0,
+          outfit: 0,
+        },
+    ),
     [sound, toggle] = useState(() => localStorage.muted !== "yes"),
     [screen, set] = useState("home"),
     [help, open] = useState(false),
@@ -131,11 +137,11 @@ export default function App() {
     toggle(!sound);
   }
   return (
-    <main>
+    <main className={screen === "home" ? "studio" : ""}>
       {playing ? (
         <Match
           key={round}
-          skin={skin}
+          look={look}
           finish={set}
           menu={() => open(true)}
           help={help}
@@ -144,7 +150,10 @@ export default function App() {
         <>
           <header>
             <div className="location">
-              <i /> LAGOS, NIGERIA
+              <i>
+                <Skull strokeWidth={3} />
+              </i>{" "}
+              WAR START <span className="city">Warri, Nigeria</span>
             </div>
             <nav>
               <button
@@ -159,7 +168,7 @@ export default function App() {
                 onClick={() => open(true)}
                 aria-label="How to play"
               >
-                <Gamepad2 />
+                <CircleHelp />
               </button>
               {document.fullscreenEnabled && (
                 <button
@@ -177,57 +186,20 @@ export default function App() {
             </nav>
           </header>
           {screen === "home" ? (
-            <section className="home">
-              <h1>
-                WAR<b>START</b>
-              </h1>
-              <div className="select">
-                <small>CHOOSE YOUR PLAYER</small>
-                <span>{cast[skin]}</span>
-              </div>
-              <div className="players">
-                {cast.map((name, i) => (
-                  <button
-                    key={name}
-                    title={name}
-                    aria-label={name}
-                    aria-pressed={i === skin}
-                    onClick={() => {
-                      pick(i);
-                      localStorage.playerSkin = i;
-                    }}
-                  >
-                    <img src={"/charater" + photos[i] + ".jpeg"} alt="" />
-                    {i === skin && <Check strokeWidth={4} />}
-                  </button>
-                ))}
-              </div>
-              <button className="play" onClick={play}>
-                <Play fill="currentColor" />
-                PLAY NOW
-              </button>
-              <div className="mode">
-                <MapPin />
-                The Compound <i /> <Users />8 players
-              </div>
-            </section>
+            <Setup
+              look={look}
+              change={(value) => {
+                pick(value);
+                localStorage.warLook = JSON.stringify(value);
+              }}
+              play={play}
+            />
           ) : (
             <article>
-              <h2>
-                {screen.error
-                  ? "Connection lost"
-                  : screen.rank === 1
-                    ? "You won!"
-                    : "Tagged out"}
-              </h2>
+              <h2>{screen.rank === 1 ? "You won!" : "Tagged out"}</h2>
               <p>
-                {screen.error
-                  ? "Check your connection to the match server."
-                  : "#" +
-                    screen.rank +
-                    " of 8 · " +
-                    screen.tags +
-                    " tagged out"}
+                #{screen.rank} of 8 · {screen.tags} tagged out · +
+                {screen.gained} XP
               </p>
               <button className="play" onClick={play}>
                 Play again
@@ -249,8 +221,8 @@ export default function App() {
             </button>
             <h2>How to play</h2>
             <p>
-              Join during the 30-second countdown. Bots fill spare spots. Three
-              hits and you’re out. Last player standing wins.
+              Explore for 30 seconds, then face seven bots in a local round.
+              Three hits and you’re out. Last player standing wins.
             </p>
             <p>
               Move with WASD or arrows. Hold Shift to run. Click the scene to

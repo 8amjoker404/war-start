@@ -46,10 +46,14 @@ export function bindBody(root) {
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
   );
   // Dither in screen space to dissolve the skinned surface without transparent sorting.
-  const fade=mesh.material.userData.fade={value:0}
-  mesh.material.onBeforeCompile=shader=>{
-    shader.uniforms.departure=fade
-    shader.fragmentShader='uniform float departure;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  const fade = (mesh.material.userData.fade = { value: 0 });
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.departure = fade;
+    shader.fragmentShader =
+      "uniform float departure;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
       if(departure>0.){
         vec2 cell=floor(gl_FragCoord.xy/3.);
         float threshold=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
@@ -57,8 +61,9 @@ export function bindBody(root) {
         outgoingLight+=vec3(1.,.51,.12)*(1.-smoothstep(0.,.21,threshold-departure));
       }
       #include <opaque_fragment>
-    `)
-  }
+    `,
+      );
+  };
   root.add(mesh);
   mesh.bind(new T.Skeleton(bones));
   mesh.castShadow = mesh.receiveShadow = true;
@@ -135,7 +140,7 @@ export function animate(
     pupil.position.x = 0.016 * Math.sin(t * 1.27);
     brow.rotation.z = s * (0.13 + (motion?.aim || 0) * 0.17 + flinch * 0.25);
     brow.position.y =
-      0.109 + 0.012 * Math.sin(t * 2 + s * 0.25) + flinch * 0.027;
+      0.128 + 0.007 * Math.sin(t * 2 + s * 0.25) + flinch * 0.027;
   }
   head.rotation.y = 0.098 * Math.sin(t * 1.15) * (1 - speed);
   head.rotation.x += flinch * 0.2;
@@ -143,12 +148,26 @@ export function animate(
   mouth.rotation.z = 0.09 * Math.sin(t * 1.9);
   torso.rotation.x -= kick * 0.09 + flinch * 0.16;
   glow.visible = kick > 0.38;
-  blaster.visible = fight;
+  blaster.visible = fight || mode === "preview";
+  blaster.rotation.set(0, 0, 0, "ZYX");
   const carry = Math.max(motion?.aim ?? (fight ? 1 : 0), prone, crouch * 0.4);
   blaster.position.set(0.237, 0.31, mix(-0.31, 0.38, carry));
   blaster.rotation.x = (1 - carry) * 1.55 - prone * 1.46;
   if (prone > 0.5) blaster.position.set(0.24, 0.87, 0.02);
   blaster.rotation.x -= kick * 0.16;
+  if (mode === "preview") {
+    const length = blaster.scale.z;
+    blaster.position.set(
+      -0.175 * length,
+      0.315 + Math.sin(t * 2.65) * 0.008,
+      0.363,
+    );
+    blaster.rotation.set(0, 1.57, -0.36 + wave * 0.065, "ZYX");
+  } else if (fight && prone < 0.5) {
+    blaster.position.set(-0.128, 0.321, 0.366);
+    blaster.rotation.y = 0.19;
+  }
+  blaster.updateMatrix();
   for (const { leg, knee, ankle, arm, elbow, hand, s } of limbs) {
     const k = s === 1 ? 1 : 5;
     const bend = angle(k + 1, 0.06);
@@ -185,6 +204,15 @@ export function animate(
     hand.rotation.x = 0.17 + breath * 0.09 + pump * 0.22 - carry * 0.21;
     hand.rotation.y = s * (0.21 + 0.31 * carry);
     hand.rotation.z = -s * (0.13 + pump * 0.16);
+    if (mode === "Win" || mode === "Surrender") {
+      arm.rotation.set(
+        -0.1,
+        0,
+        s * (mode === "Win" ? 2.46 + Math.sin(t * 8) * 0.15 : 2.04),
+      );
+      elbow.rotation.set(-0.18, 0, s * (mode === "Win" ? 0.32 : 1.53));
+      head.rotation.x = mode === "Win" ? -0.12 : 0.19;
+    }
     if (mode === "fall" || mode === "glide") {
       arm.rotation.x = mode === "glide" ? -2.72 : 0;
       elbow.rotation.x = -0.34;
@@ -192,5 +220,64 @@ export function animate(
     }
     arm.rotation.x = mix(arm.rotation.x, -2.26 + wave * s * 0.4, prone);
     elbow.rotation.x = mix(elbow.rotation.x, -1.22, prone);
+    if (mode === "preview" || (fight && prone < 0.5))
+      grip({ arm, elbow, hand, s }, blaster);
   }
+}
+
+// Two-bone reach in spine coordinates. Each palm follows a point on the toy.
+const down = new T.Vector3(0, -1, 0);
+function grip({ arm, elbow, hand, s }, toy) {
+  const target = new T.Vector3(
+    0,
+    s < 0 ? -0.122 : -0.105,
+    s < 0 ? -0.02 : 0.338,
+  ).applyMatrix4(toy.matrix);
+  const direction = target.sub(arm.position);
+  const distance = T.MathUtils.clamp(direction.length(), 0.02, 0.574);
+  direction.normalize();
+  const along = (0.294 ** 2 - 0.281 ** 2 + distance ** 2) / (2 * distance);
+  const pole = new T.Vector3(s * 0.55, -1, -0.4);
+  pole.addScaledVector(direction, -pole.dot(direction)).normalize();
+  const upper = direction
+    .clone()
+    .multiplyScalar(along)
+    .addScaledVector(pole, Math.sqrt(Math.max(0, 0.294 ** 2 - along ** 2)));
+  const lower = direction.multiplyScalar(distance).sub(upper);
+  arm.quaternion.setFromUnitVectors(down, upper.normalize());
+  elbow.quaternion
+    .setFromUnitVectors(down, lower.normalize())
+    .premultiply(arm.quaternion.clone().invert());
+  hand.rotation.set(-0.37, 0, 0);
+}
+export const poses = [
+  "Idle",
+  "Walk",
+  "Run",
+  "Aim",
+  "Shoot",
+  "Crouch",
+  "Prone",
+  "Jump",
+  "Win",
+  "Surrender",
+];
+export function showPose(model, pose, t) {
+  const speed = pose === "Run" ? 6 : pose === "Walk" ? 2.5 : 0;
+  const moving = speed > 0;
+  const mode = ["Idle", "Walk", "Run"].includes(pose)
+    ? "preview"
+    : pose === "Win" || pose === "Surrender"
+      ? pose
+      : "fight";
+  model.pose(t, mode, moving ? 1 : 0, {
+    speed,
+    stride: t * Math.PI * 2 * (speed === 6 ? 2 : 1),
+    kick: pose === "Shoot" ? Math.exp(-(t % 0.5) * 12) : 0,
+    crouch: pose === "Crouch" ? 1 : 0,
+    prone: pose === "Prone" ? 1 : 0,
+    jump: pose === "Jump" ? t % 1 : -1,
+  });
+  if (pose === "Jump")
+    model.rig.hips.position.y += Math.sin(Math.PI * (t % 1)) * 0.56;
 }

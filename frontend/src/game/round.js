@@ -1,3 +1,5 @@
+import { advance, player } from "./simulation.js";
+import { award } from "./career.js";
 import * as T from "three";
 import { avatar, stage, wooden, part } from "./models.js";
 import { Motion, direction } from "./motion.js";
@@ -58,7 +60,8 @@ async function pow(distance, pan) {
     source.start();
   }
 }
-export function startRound(canvas, controls, skin, update, finish) {
+export function startRound(canvas, controls, look, update, finish) {
+  const { skin } = look;
   const view = stage(canvas),
     { scene, cam, renderer } = view;
   build(view);
@@ -69,7 +72,7 @@ export function startRound(canvas, controls, skin, update, finish) {
   toy.rotation.order = "YXZ";
   toy.rotation.y = Math.PI - 0.22;
   const ball = new T.SphereGeometry(0.5, 12, 8);
-  const tone = ["#854129", "#753722", "#67301e", "#90472c"][skin];
+  const tone = ["#9d5033", "#934529", "#803d24", "#a3522f"][skin];
   for (const z of [-0.04, 0.34]) {
     part(toy, tone, 0, -0.12, z, 0.18, 0.19, 0.17, ball);
     part(
@@ -84,11 +87,6 @@ export function startRound(canvas, controls, skin, update, finish) {
       ball,
     ).rotation.y = z > 0 ? -0.8 : 0;
   }
-  const ws = new WebSocket(
-    (location.protocol === "https:" ? "wss://" : "ws://") +
-      location.host +
-      "/round",
-  );
   const keys = new Set(),
     models = new Map(),
     events = new AbortController(),
@@ -112,28 +110,48 @@ export function startRound(canvas, controls, skin, update, finish) {
     until = 0,
     last = performance.now(),
     hud = "";
-  function send() {
-    if (ws.readyState !== 1 || !me) return;
-    ws.send(
-      JSON.stringify({
-        ...direction(keys, axis),
-        yaw,
-        pitch,
-        pose,
-        jump,
-        warmup: !live,
-        fire: live && fire,
-      }),
-    );
+  const human = player(0, skin);
+  Object.assign(human.p, { x: -11, z: -2.05, yaw: 0, look });
+  const room = {
+    seats: new Map([[0, human]]),
+    live: false,
+    start: performance.now() + 30000,
+  };
+  const timer = setInterval(() => {
+    if (closed) return;
+    const now = performance.now();
+    if (!room.live && now >= room.start) {
+      room.live = true;
+      Object.assign(human, player(0, skin), { climb: null });
+      human.p.look = look;
+      yaw = human.p.yaw;
+      pitch = pose = 0;
+      jump = fire = human.trigger = false;
+      for (let i = 1; i < 8; i++) room.seats.set(i, player(i, i % 4, true));
+    }
+    human.input = {
+      ...direction(keys, axis),
+      yaw,
+      pitch,
+      pose,
+      jump,
+      fire: live && fire,
+    };
+    human.last = now;
     jump = false;
-  }
-  const timer = setInterval(send, 40);
+    state = {
+      ...advance(room, now),
+      wait: Math.max(0, Math.ceil((room.start - now) / 1000)),
+      id: 0,
+    };
+    if (state.done && human.p.hp) human.p.rank = 1;
+    receive();
+  }, 40);
   function reset() {
     keys.clear();
     fire = false;
     axis = null;
     touch.clear();
-    send();
   }
   function action(key) {
     if (key === "Space") {
@@ -143,9 +161,8 @@ export function startRound(canvas, controls, skin, update, finish) {
     if (key === "KeyC") pose = pose === 1 ? 0 : 1;
     if (key === "KeyZ") pose = pose === 2 ? 0 : 2;
     if (key === "KeyV") third = !third;
-    send();
   }
-  function look(x, y) {
+  function turnCamera(x, y) {
     yaw += x * 0.0032;
     pitch = T.MathUtils.clamp(pitch - y * 0.0032, -1.35, 1.35);
   }
@@ -167,7 +184,7 @@ export function startRound(canvas, controls, skin, update, finish) {
       }
       if (e.button === 0) {
         fire = true;
-        send();
+        human.trigger = live;
       }
       return;
     }
@@ -178,12 +195,15 @@ export function startRound(canvas, controls, skin, update, finish) {
       y: e.clientY,
       target: e.target,
     });
-    if (key === "fire") fire = true;
+    if (key === "fire") {
+      fire = true;
+      human.trigger = live;
+    }
     action(key);
   });
   on(document, "pointermove", (e) => {
     if (document.pointerLockElement === canvas) {
-      look(e.movementX, e.movementY);
+      turnCamera(e.movementX, e.movementY);
       return;
     }
     const f = touch.get(e.pointerId);
@@ -196,7 +216,7 @@ export function startRound(canvas, controls, skin, update, finish) {
       f.target.firstChild.style.transform =
         "translate(" + axis.x * 34 + "px," + axis.z * 34 + "px)";
     } else if (!f.key || f.key === "fire") {
-      look(x * 1.6, z * 1.6);
+      turnCamera(x * 1.6, z * 1.6);
       f.x = e.clientX;
       f.y = e.clientY;
     }
@@ -212,12 +232,7 @@ export function startRound(canvas, controls, skin, update, finish) {
   }
   on(window, "pointerup", release);
   on(window, "pointercancel", release);
-  on(ws, "open", () => ws.send(JSON.stringify({ join: true, skin })));
-  on(ws, "close", () => {
-    if (!closed) finish({ error: true });
-  });
-  on(ws, "message", (e) => {
-    state = JSON.parse(e.data);
+  function receive() {
     const p = state.players.find((q) => q.id === state.id);
     if (!me || (!live && !state.wait)) {
       yaw = p.yaw;
@@ -231,7 +246,7 @@ export function startRound(canvas, controls, skin, update, finish) {
     me = p;
     if (p.rank) {
       closed = true;
-      finish({ rank: p.rank, tags: p.tags });
+      finish(award({ rank: p.rank, tags: p.tags, kills: p.tags }));
       return;
     }
     for (const q of state.players) {
@@ -247,7 +262,7 @@ export function startRound(canvas, controls, skin, update, finish) {
         models.delete(q.id);
       }
       if (!models.has(q.id)) {
-        const m = avatar(scene, q);
+        const m = avatar(scene, q.look ?? q);
         m.g.position.set(q.x, q.y, q.z);
         models.set(q.id, {
           ...m,
@@ -275,7 +290,7 @@ export function startRound(canvas, controls, skin, update, finish) {
       }
       if (event.to === p.id) hurt = now + 320;
     }
-  });
+  }
   renderer.setAnimationLoop(() => {
     if (!me) return;
     const now = performance.now(),
@@ -394,7 +409,7 @@ export function startRound(canvas, controls, skin, update, finish) {
     closed = true;
     events.abort();
     clearInterval(timer);
-    ws.close();
+
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     view.dispose();
   };

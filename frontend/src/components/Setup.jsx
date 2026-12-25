@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { poses } from "../game/rig";
+import {
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Rotate3D,
+} from "lucide-react";
+import { outfits, level } from "../game/career";
+import Preview from "./Preview";
+import "./Setup.css";
+
+const styles = {
+  hair: ["#533128", "#231616", "#301b12"],
+  body: ["#d79751", "#ca3224", "#ffdda0", "#267e69"],
+  legs: ["#bd8d52", "#a52721", "#e9d7b9", "#353f72"],
+};
+export default function Setup({ look, change, play }) {
+  const [pose, setPose] = useState("Idle");
+  const [saving, save] = useState(false);
+  const [error, setError] = useState(false);
+  async function download() {
+    save(true);
+    setError(false);
+    try {
+      const { characterFile } = await import("../game/export");
+      const data = await characterFile(look);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([data], { type: "model/gltf-binary" }),
+      );
+      link.download = (look.skin ? "Ada" : "Tobi") + ".glb";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      setError(true);
+    } finally {
+      save(false);
+    }
+  }
+  const xp = Number(localStorage.warStartXP || 0);
+  const rank = level(xp);
+  function cycle(key, n) {
+    const count = styles[key].length;
+    change({
+      ...look,
+      [key]: (look[key] + count + n) % count,
+      ...(key === "hair" ? {} : { outfit: 0 }),
+    });
+  }
+  return (
+    <section className="setup">
+      <Preview look={look} pose={pose} />
+      <div className="inspect">
+        <select
+          aria-label="Preview animation"
+          value={pose}
+          onChange={(e) => setPose(e.target.value)}
+        >
+          {poses.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        <button disabled={saving} onClick={download}>
+          <Download size={16} /> {saving ? "Saving…" : error ? "Retry" : "GLB"}
+        </button>
+      </div>
+      <div className="customize">
+        <small>OPERATOR SETUP</small>
+        <h1>
+          CREATE <b>YOUR LOOK</b>
+        </h1>
+        <div className="sex">
+          {["Male", "Female"].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={look.skin === i}
+              onClick={() =>
+                change({ ...look, skin: i, hair: 0, body: 0, legs: 0 })
+              }
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {Object.entries(styles).map(([key, colors]) => (
+          <div className="customRow" key={key}>
+            <button
+              aria-label={"Previous " + key}
+              onClick={() => cycle(key, -1)}
+            >
+              <ChevronLeft />
+            </button>
+            <i
+              style={{
+                background:
+                  look.outfit && key !== "hair"
+                    ? outfits[look.outfit][key === "body" ? "base" : "legs"]
+                    : look.skin === 1 && !look[key] && key !== "hair"
+                      ? "#c52f1c"
+                      : colors[look[key]],
+              }}
+            />
+            {key}
+            <button aria-label={"Next " + key} onClick={() => cycle(key, 1)}>
+              <ChevronRight />
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="kits">
+        <div>
+          Level {rank} <span>{xp % 100} / 100 XP</span>
+        </div>
+        <progress max="100" value={xp % 100} />
+        {outfits.map((kit, i) => (
+          <button
+            key={kit.name}
+            disabled={rank < kit.level}
+            aria-pressed={i === look.outfit}
+            onClick={() => change({ ...look, outfit: i, body: 0, legs: 0 })}
+          >
+            <i style={{ background: kit.trim || "#ff5935" }} />
+            {kit.name}
+            {rank < kit.level && <span>Lv {kit.level}</span>}
+          </button>
+        ))}
+      </div>
+      <div className="ready">
+        <div>
+          <Rotate3D /> Drag to rotate
+        </div>
+        <button onClick={play}>
+          Continue <Check strokeWidth={3.5} />
+        </button>
+      </div>
+    </section>
+  );
+}

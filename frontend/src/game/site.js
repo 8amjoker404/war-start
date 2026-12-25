@@ -1,3 +1,4 @@
+import { surroundings } from "./surroundings.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { blocks } from "./compound.js";
@@ -32,6 +33,20 @@ function surface(kind, random) {
     ctx.ellipse(random() * 768, random() * 768, r, r * 0.66, 0, 0, 7);
     ctx.fill();
   }
+  // Irregular pores, rain streaks and patches of old cement.
+  for (let i = 0; i < 1600; i++) {
+    const x = random() * 768,
+      y = random() * 768;
+    ctx.fillStyle = i % 4 ? "#23160928" : "#fff9dc47";
+    ctx.fillRect(x, y, random() * 2.4, random() * 2.7);
+    if (i % 23 === 0 && brick) {
+      const drip = ctx.createLinearGradient(x, y, x, y + 92);
+      drip.addColorStop(0, "#452e1530");
+      drip.addColorStop(1, "#452e1500");
+      ctx.fillStyle = drip;
+      ctx.fillRect(x, y, 1 + random() * 7, 92);
+    }
+  }
   const data = ctx.getImageData(0, 0, 768, 768);
   for (let i = 0; i < data.data.length; i += 4) {
     const v = (random() - 0.5) * 46;
@@ -44,6 +59,7 @@ function surface(kind, random) {
   map.anisotropy = 4;
   return new T.MeshStandardMaterial({
     map,
+    vertexColors: true,
     bumpMap: map,
     bumpScale: 0.025,
     roughness: 1,
@@ -55,12 +71,15 @@ export function build({ scene, sun }) {
   scene.background = new T.Color(0x96d9f9);
   scene.fog = new T.FogExp2(0xffdbac, 0.024);
   sun.position.set(-14, 19, 10);
-  sun.intensity = 2.56;
+  sun.color.set(0xffe3af);
+  sun.intensity = 3.24;
+  const fill = scene.children.find((node) => node.isHemisphereLight);
+  fill.color.set(0xfff6e5);
+  fill.groundColor.set(0xebac83);
+  fill.intensity = 1.53;
   const props = group(scene),
     sets = {};
-  const stone = new T.DodecahedronGeometry(0.5),
-    leaf = new T.SphereGeometry(0.5, 7, 5),
-    pole = new T.CylinderGeometry(0.5, 0.5, 1, 8);
+  const stone = new T.DodecahedronGeometry(0.5);
   for (const b of [
     ...blocks,
     { x: 0, z: 0, w: 90, d: 80, h: 0.1, y: -0.13, kind: "earth" },
@@ -98,6 +117,13 @@ export function build({ scene, sun }) {
         (n.getX(i) ? p.getZ(i) : p.getX(i)) / 3.36,
         (n.getY(i) ? p.getZ(i) : p.getY(i)) / 3.36,
       );
+    const tint = [];
+    const wall = kind === "brick" || kind === "cement" || kind === "pillar";
+    for (let i = 0; i < p.count; i++) {
+      const value = wall ? Math.min(1, 0.52 + 0.21 * p.getY(i)) : 1;
+      tint.push(value, value, value);
+    }
+    geo.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
     const key = kind === "pillar" ? "cement" : kind;
     (sets[key] ??= []).push(geo);
     if (kind === "pillar")
@@ -198,30 +224,7 @@ export function build({ scene, sun }) {
       i % 3 ? stone : undefined,
     ).rotation.y = random() * 6;
   }
-  for (let i = 0; i < 72; i++) {
-    const a = i * 2.4,
-      x = Math.cos(a) * (20 + random() * 6),
-      z = Math.sin(a) * (15 + random() * 6),
-      h = 3 + random() * 6;
-    part(props, "#795231", x, h * 0.5, z, 0.38, h, 0.38, pole);
-    for (let j = 0; j < 10; j++) {
-      const angle = j * 2.4,
-        l = part(
-          props,
-          ["#58772e", "#819a33", "#405f25"][j % 3],
-          x + 1.32 * Math.sin(angle),
-          h + random() * 1.3,
-          z + 1.32 * Math.cos(angle),
-          0.96,
-          0.23,
-          4.2,
-          leaf,
-        );
-      l.rotation.order = "YXZ";
-      l.rotation.y = angle;
-      l.rotation.x = random() - 0.45;
-    }
-  }
+  const leaves = surroundings(scene, props, random);
   for (let i = 0; i < 1400; i++) {
     const x = random() * 36 - 18,
       z = random() * 24 - 12;
@@ -239,6 +242,8 @@ export function build({ scene, sun }) {
     ).rotation.z = random() - 0.5;
   }
   batch(props);
-  for (const mesh of props.children)
+  for (const mesh of props.children) {
     mesh.castShadow = mesh.receiveShadow = true;
+    if (leaves.includes(mesh.geometry)) mesh.material.side = T.DoubleSide;
+  }
 }
