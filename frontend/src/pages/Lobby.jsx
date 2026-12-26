@@ -10,7 +10,6 @@ import {
   Volume2,
   VolumeX,
   CircleHelp,
-  Rotate3D,
   UserRound,
 } from "lucide-react";
 import { useState } from "react";
@@ -134,12 +133,7 @@ export default function Lobby({ look, change, start, help }) {
         )}
       </section>
       <aside>
-        {editing ? (
-          <div className="hint">
-            <Rotate3D />
-            Drag to rotate
-          </div>
-        ) : (
+        {!editing && (
           <div className="map">
             <MapPin />
             Sunset Cay <UserRound /> 16

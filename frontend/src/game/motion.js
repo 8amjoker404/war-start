@@ -29,12 +29,12 @@ export class Motion {
     this.impact *= Math.exp(-dt * 12);
     return [this.vx * dt, this.vz * dt];
   }
-  travel(dx, dz, dt, yaw) {
+  travel(dx, dz, dt, yaw, scale = 1) {
     const dist = Math.hypot(dx, dz);
     const blend = 1 - Math.exp(-dt * 18);
     const speed = dist / Math.max(0.001, dt);
     this.speed += (speed - this.speed) * blend;
-    this.stride += (dist * 2 * Math.PI) / (2.6 + 0.14 * speed);
+    this.stride += (dist * 2 * Math.PI) / ((2.6 + 0.14 * speed) * scale);
     const n = Math.max(0.001, dist);
     this.side +=
       ((dx * Math.cos(yaw) + dz * Math.sin(yaw)) / n - this.side) * blend;

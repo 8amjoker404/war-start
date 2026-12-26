@@ -136,8 +136,11 @@ export function obstruction(o, d) {
   for (const b of blocks) distance = Math.min(distance, ray(o, d, b));
   return distance;
 }
+// Kewe is younger. Keep the camera, tag bounds and rendered rig in sync.
+export const characterScale = (skin) => (skin === 2 ? 0.85 : 1);
 export const height = (p) =>
-  p.vaulting ? 1.32 : p.pose === 2 ? 0.62 : p.pose === 1 ? 1.55 : 2.1;
+  characterScale(p.skin) *
+  (p.vaulting ? 1.32 : p.pose === 2 ? 0.62 : p.pose === 1 ? 1.55 : 2.1);
 export const eye = (p) => ({ x: p.x, z: p.z, y: p.y + height(p) * 0.83 });
 export function aim(yaw, pitch) {
   return {
@@ -153,7 +156,7 @@ export function target(p, players) {
     hit;
   for (const q of players) {
     if (q === p || !q.hp) continue;
-    const r = q.pose === 2 ? 0.58 : 0.38;
+    const r = characterScale(q.skin) * (q.pose === 2 ? 0.58 : 0.38);
     const t = ray(o, d, {
       minX: q.x - r,
       maxX: q.x + r,

@@ -3,11 +3,14 @@
 import { readFile } from "node:fs/promises";
 import * as T from "three";
 import jpeg from "jpeg-js";
+import {complexions} from "../src/game/characters.js";
 
-export async function portrait(female) {
-  const bytes = await readFile(
-    "../ui/glbs/cartoon-black-" + (female ? "girl" : "man") + "-character.glb",
-  );
+export async function portrait(skin) {
+  const female = skin % 2 === 1;
+  const extra = skin >= 2;
+  const file = ["black-man", "black-girl", "kid", "girl"][skin];
+
+  const bytes = await readFile("../ui/glbs/cartoon-" + file + "-character.glb");
   const size = bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.subarray(20, 20 + size));
   const chunk = (i) => {
@@ -70,6 +73,82 @@ export async function portrait(female) {
       b / 255,
       T.SRGBColorSpace,
     );
+    if (extra) {
+      // Match the cast palette while keeping the cap, curls, braids and expression.
+      const boy = skin === 2;
+      const eye = boy ? 0.392 : 0.524,
+        ex = boy ? 0.146 : 0.132;
+      const mouth = boy ? 0.215 : 0.388;
+      const front = smooth(z, 0.09, 0.22);
+      const socket = Math.hypot((ax - ex) / 0.1, (y - eye) / 0.105);
+      const lip = Math.hypot(x / (boy ? 0.12 : 0.091), (y - mouth) / 0.06);
+      const inFace = front * (1 - smooth(ax, 0.25, 0.32));
+      const keep =
+        inFace *
+        Math.max(
+          (1 - smooth(socket, 0.68, 0.81)) * (1 - smooth(r - b, 10, 45)),
+          (1 - smooth(lip, 0.64, 0.88)) * (1 - smooth(r - b, 12, 42)),
+        );
+      const skinColor = new T.Color(complexions[skin]);
+      const strength =
+        smooth(r, 126, 182) * smooth(g, 54, 100) * (1 - smooth(b - r, -4, 18));
+      skinColor.multiplyScalar(0.69 + 0.4 * smooth(g, 80, 200));
+      // Preserve the original complexion and cheek shading on Kewe.
+      if (!boy) tint.lerp(skinColor, strength * (1 - keep));
+      if (!boy && r > g * 1.7 && g < 140 && lip > 1.1)
+        tint.multiplyScalar(0.39);
+      // Restore the eye outline and reflected light after sampling the texture.
+      if (front > 0.93 && socket < 0.91) {
+        const dx = ax - ex,
+          dy = y - eye;
+        const oval = Math.hypot(dx / (boy ? 0.057 : 0.061), dy / 0.063);
+        const radial = Math.hypot(dx + 0.007, dy + 0.001);
+        const iris = new T.Color("#773716");
+        iris.lerp(new T.Color("#170c08"), 1 - smooth(radial, 0.028, 0.036));
+        iris.lerp(new T.Color("#fff9ec"), smooth(radial, 0.04, 0.045));
+        iris.lerp(new T.Color("#341710"), smooth(oval, 0.9, 1));
+        iris.lerp(skinColor, smooth(oval, 1.02, 1.15));
+        iris.lerp(
+          new T.Color("#fff"),
+          1 -
+            smooth(
+              Math.hypot(dx + 0.008 + 0.015 * Math.sign(x), dy - 0.022),
+              0.006,
+              0.012,
+            ),
+        );
+        tint.lerp(iris, 1 - smooth(socket, 0.73, 0.88));
+      }
+      if (!boy && z > 0.19 && lip < 1.1) {
+        const line = (y - mouth - 0.8 * x * x) / 0.019;
+        const edge = Math.hypot(x / 0.066, line);
+        const shade = new T.Color(
+          line > 0.13 ? "#fff8ec" : line < -0.52 ? "#e6655d" : "#441610",
+        );
+        shade.lerp(skinColor, smooth(edge, 0.87, 1.18));
+        tint.lerp(shade, 1 - smooth(lip, 0.77, 1.1));
+      }
+      const scale = boy ? 0.87 : 1.04;
+      const px = x * scale,
+        py = (y - (boy ? 0.399 : 0.539)) * scale + 0.025,
+        pz = z * scale;
+      used.set(i, pos.length / 3);
+      pos.push(px, py, pz);
+      const length = Math.hypot(nx, ny, nz) || 1;
+      norm.push(nx / length, ny / length, nz / length);
+      rgb.push(tint.r, tint.g, tint.b);
+      const lid = front * (1 - smooth(socket, 0.63, 1));
+      blink.push(0, (eye - y) * scale * lid * 0.94, -0.009 * lid);
+      smile.push(
+        0,
+        -0.022 *
+          inFace *
+          (1 - smooth(lip, 0.55, 1.1)) *
+          (1 - smooth(y, mouth - 0.022, mouth + 0.012)),
+        0,
+      );
+      return used.get(i);
+    }
     const eyeY = female ? 0.491 : 0.519,
       eyeX = female ? 0.111 : 0.152;
     const socket = Math.hypot((ax - eyeX) / 0.096, (y - eyeY) / 0.098);
@@ -187,6 +266,22 @@ export async function portrait(female) {
       c = index[i + 2];
     const p = [points[a], points[b], points[c]];
     const y = p.reduce((sum, v) => sum + v[1] / 3, 0);
+    if (extra) {
+      const x = Math.abs(p.reduce((sum, v) => sum + v[0] / 3, 0));
+      const z = p.reduce((sum, v) => sum + v[2] / 3, 0);
+      if (skin === 2 && (y < 0.064 || (y < 0.088 && x < 0.17 && z < 0.1)))
+        continue;
+      if (skin === 3 && y < 0.299 && !(x > 0.228 && z < -0.035 && y > -0.277))
+        continue;
+      const feature =
+        z > 0.13 && x < 0.23 && Math.abs(y - (female ? 0.469 : 0.321)) < 0.178;
+      const detail =
+        feature &&
+        ((Math.abs(y - (female ? 0.524 : 0.392)) < 0.079 && x > 0.052) ||
+          (x < 0.1 && Math.abs(y - (female ? 0.388 : 0.215)) < 0.05));
+      triangle(a, b, c, detail ? 3 : feature ? 2 : 1);
+      continue;
+    }
     // Keep the low tips of the hair beads, excluding the source shirt collar.
     if (y < (female ? 0.19 : 0.144)) continue;
     if (female && y < 0.236 && p.every((v) => Math.abs(v[0]) < 0.285)) continue;

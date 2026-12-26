@@ -1,3 +1,4 @@
+import { names, shirts, shorts } from "../game/characters";
 import { useState } from "react";
 import { poses } from "../game/rig";
 import {
@@ -5,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
-  Rotate3D,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -32,7 +32,7 @@ export default function Setup({ look, change, play }) {
       link.href = URL.createObjectURL(
         new Blob([data], { type: "model/gltf-binary" }),
       );
-      link.download = (look.skin ? "Ada" : "Tobi") + ".glb";
+      link.download = names[look.skin] + ".glb";
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch {
@@ -78,7 +78,7 @@ export default function Setup({ look, change, play }) {
           CREATE <b>YOUR LOOK</b>
         </h1>
         <div className="sex">
-          {["Tobi", "Ada"].map((name, i) => (
+          {names.map((name, i) => (
             <button
               key={name}
               aria-pressed={look.skin === i}
@@ -100,8 +100,8 @@ export default function Setup({ look, change, play }) {
               style={{
                 background: look.outfit
                   ? outfits[look.outfit][key === "body" ? "base" : "legs"]
-                  : look.skin === 1 && !look[key]
-                    ? "#c52f1c"
+                  : !look[key]
+                    ? (key === "body" ? shirts : shorts)[look.skin]
                     : colors[look[key]],
               }}
             />
@@ -131,11 +131,8 @@ export default function Setup({ look, change, play }) {
         ))}
       </div>
       <div className="ready">
-        <div>
-          <Rotate3D /> Drag to rotate
-        </div>
         <button onClick={play}>
-          Continue <Check strokeWidth={3.5} />
+          Workshop <Check strokeWidth={3.5} />
         </button>
       </div>
     </section>

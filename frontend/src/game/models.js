@@ -1,4 +1,12 @@
-import { getPortrait } from "./characters.js";
+import { characterScale } from "./compound.js";
+import { finishToy, tripleStick } from "./toys.js";
+import {
+  getPortrait,
+  names,
+  complexions,
+  shirts,
+  shorts,
+} from "./characters.js";
 import { outfits } from "./career.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { joint, bindBody, animate } from "./rig.js";
@@ -95,20 +103,33 @@ export function stage(canvas) {
     dispose() {
       window.removeEventListener("resize", resize);
       renderer.setAnimationLoop(null);
+      const textures = new Set();
       scene.traverse((o) => {
         if (o.isSkinnedMesh) o.skeleton.dispose();
-        if (o.material?.map) o.material.map.dispose();
+        for (const map of [
+          o.material?.map,
+          o.material?.normalMap,
+          o.material?.roughnessMap,
+          o.material?.metalnessMap,
+        ])
+          if (map) textures.add(map);
         if (o.isInstancedMesh) o.dispose();
         o.geometry?.dispose();
         o.material?.dispose();
       });
+      for (const texture of textures) texture.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },
   };
 }
 
-export function wooden(parent) {
+export function wooden(parent, { gun = 0, finish = 0 } = {}) {
+  const toy = gun === 1 ? tripleStick(parent) : twinStick(parent);
+  finishToy(toy, finish);
+  return toy;
+}
+function twinStick(parent) {
   const toy = group(parent);
   for (const side of [-1, 1]) {
     part(
@@ -212,25 +233,30 @@ function print(bone, y, r, z, trim, scale = 1) {
 }
 export function avatar(
   parent,
-  { skin: index = 0, body = 0, legs = 0, outfit = 0, portrait: provided },
+  {
+    skin: index = 0,
+    body = 0,
+    legs = 0,
+    outfit = 0,
+    gun = 0,
+    finish = 0,
+    portrait: provided,
+  },
 ) {
-  const female = index === 1,
+  const female = index % 2 === 1,
     kit = outfits[outfit] || outfits[0];
   const portrait = provided ?? getPortrait(index);
-  const skin = ["#995035", "#85462e"][index];
-  const j =
-    kit.base ||
-    [female ? "#a72120" : "#e9ad44", "#c23524", "#edd894", "#207862"][body];
+  const skin = complexions[index];
+  const j = kit.base || [shirts[index], "#c23524", "#edd894", "#207862"][body];
   const pant =
-    kit.legs ||
-    [female ? "#a72120" : "#25465a", "#9d281e", "#dac6a8", "#233965"][legs];
+    kit.legs || [shorts[index], "#9d281e", "#dac6a8", "#233965"][legs];
   const trim = kit.trim || "#ffcf78";
   const g = group(parent),
     hips = joint(g, "hips", 0, 0.93),
     torso = joint(hips, "spine", 0, 0.01),
     neck = joint(torso, "neck", 0, 0.62),
     head = joint(neck, "head", 0, 0.22);
-  g.name = female ? "Ada" : "Tobi";
+  g.name = names[index];
   part(torso, skin, 0, 0.6, 0, 0.196, 0.268, 0.19, tube);
 
   form(
@@ -259,8 +285,93 @@ export function avatar(
     ],
     0.75,
   );
-  if (female) print(torso, 0.225, 0.135, 0.189, trim);
-  if (!female) {
+  if (index === 2) {
+    // Denim bib, stitched pocket and straps on Kewe's orange T-shirt.
+    form(
+      torso,
+      pant,
+      [
+        [-0.042, 0.288],
+        [0.058, 0.287],
+        [0.18, 0.26],
+      ],
+      0.74,
+    );
+    for (const side of [-1, 1]) {
+      part(
+        torso,
+        pant,
+        0,
+        0.252,
+        side * 0.19,
+        0.365,
+        0.245,
+        0.04,
+        new RoundedBoxGeometry(1, 1, 1, 3, 0.1),
+      );
+      for (const sign of [-1, 1]) {
+        part(
+          torso,
+          pant,
+          0.151 * sign,
+          0.443,
+          0.177 * side,
+          0.055,
+          0.239,
+          0.046,
+        ).rotation.x = -side * 0.17;
+        part(
+          torso,
+          "#f4bc62",
+          0.15 * sign,
+          0.349,
+          0.207 * side,
+          0.036,
+          0.036,
+          0.016,
+          bead,
+        );
+      }
+    }
+    part(
+      torso,
+      "#779ec2",
+      0,
+      0.24,
+      0.207,
+      0.175,
+      0.116,
+      0.02,
+      new RoundedBoxGeometry(1, 1, 1, 3, 0.15),
+    );
+  } else if (index === 3) {
+    part(torso, j, 0, 0.488, -0.14, 0.576, 0.29, 0.354, ball);
+    for (const sign of [-1, 1]) {
+      part(torso, trim, 0.065 * sign, 0.451, 0.211, 0.013, 0.197, 0.014, tube);
+      part(torso, trim, 0.065 * sign, 0.354, 0.211, 0.023, 0.035, 0.025, bead);
+    }
+    part(
+      torso,
+      j,
+      0,
+      0.128,
+      0.176,
+      0.32,
+      0.15,
+      0.053,
+      new RoundedBoxGeometry(1, 1, 1, 4, 0.2),
+    );
+    form(
+      torso,
+      j,
+      [
+        [-0.052, 0.284],
+        [0.012, 0.292],
+      ],
+      0.75,
+    );
+  } else if (female) print(torso, 0.225, 0.135, 0.189, trim);
+  else {
     // Football jersey with a double stripe and a stitched number on both sides.
     for (const side of [-1, 1]) {
       for (const x of [-0.049, 0.049]) {
@@ -332,7 +443,7 @@ export function avatar(
         ],
         1.12,
       );
-      print(leg, -0.212, 0.135, 0.163, trim, 0.53);
+      if (index === 1) print(leg, -0.212, 0.135, 0.163, trim, 0.53);
     }
     form(knee, skin, [
       [-0.376, 0.057],
@@ -343,7 +454,7 @@ export function avatar(
       [0.068, 0],
     ]);
     // Low canvas shoes, tied laces and contrast soles.
-    const shade = female ? "#782c32" : "#203c51";
+    const shade = ["#203c51", "#782c32", "#358aba", "#ffbb30"][index];
     const shoe = new RoundedBoxGeometry(1, 1, 1, 4, 0.3);
     part(ankle, "#ffecd1", 0, -0.102, 0.051, 0.205, 0.065, 0.353, shoe);
     part(ankle, shade, 0, -0.046, 0.047, 0.199, 0.133, 0.336, shoe);
@@ -416,12 +527,13 @@ export function avatar(
     limbs.push({ leg, knee, ankle, arm, elbow, hand, s });
   }
   const mesh = bindBody(g),
-    blaster = wooden(torso),
+    blaster = wooden(torso, { gun, finish }),
     glow = group(blaster);
+  g.scale.setScalar(characterScale(index));
   mesh.name = "Character";
   blaster.name = "WoodenToy";
   blaster.scale.setScalar(female ? 0.69 : 1);
-  portrait.position.y = 0.061;
+  portrait.position.y = index === 2 ? 0.025 : index === 3 ? 0.021 : 0.061;
   portrait.scale.setScalar(0.954);
   portrait.castShadow = portrait.receiveShadow = true;
   head.add(portrait);

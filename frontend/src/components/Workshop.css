@@ -1,0 +1,171 @@
+.workshop {
+  position: absolute;
+  inset: 0;
+  font: 700 clamp(13px, 1.36vw, 24px) var(--cond);
+  text-transform: uppercase;
+}
+.workshop .customize {
+  width: 28%;
+  top: 49%;
+}
+.workshop h1 {
+  font-size: min(6.1vw, 10vh);
+}
+.workshop button {
+  text-transform: uppercase;
+}
+.designs {
+  display: grid;
+  gap: 1.1vh;
+}
+.designs button {
+  background: #0b205cae;
+  padding: 0 1em 0 0;
+  justify-content: start;
+  gap: 1em;
+  font-size: 1.15em;
+  height: min(7vh, 5vw);
+}
+.designs span {
+  background: #091c4455;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 18%;
+}
+.designs svg {
+  margin-left: auto;
+}
+.designs button[aria-pressed="true"] {
+  color: #10245a;
+  background: white;
+  box-shadow: 0 4px #65e5ff;
+}
+.designs button[aria-pressed="true"] span {
+  background: var(--yellow);
+}
+.binding {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.94em;
+  margin: 2.7vh 0 1.3vh;
+  letter-spacing: 0.06em;
+}
+.binding span {
+  color: var(--yellow);
+}
+.swatches {
+  display: flex;
+  gap: 0.7em;
+}
+.swatches button {
+  width: min(5.4vh, 4vw);
+  aspect-ratio: 1;
+  border: 2px solid #ffffff65;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed="true"] {
+  border-color: white;
+  box-shadow: 0 0 0 3px #172961;
+}
+.workshop .display {
+  position: absolute;
+  top: 18%;
+  right: 5%;
+  height: 59%;
+  width: 56%;
+  isolation: isolate;
+  box-shadow:
+    0 8px #0b205c88,
+    0 20px 36px #14276559;
+  border: 4px solid #82dafa;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.display canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.display canvas:active {
+  cursor: grabbing;
+}
+.benchName {
+  position: absolute;
+  pointer-events: none;
+  background: #071843bc;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em 0.9em;
+}
+.benchName {
+  top: 5%;
+  left: 4%;
+  border-left: 4px solid var(--yellow);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 1.28em;
+}
+.back {
+  position: absolute;
+  left: 7%;
+  bottom: 6%;
+  gap: 0.5em;
+  background: #11225caa;
+  padding: 0.85em 1em;
+}
+.workshop p {
+  position: absolute;
+  margin: 0;
+  left: 39%;
+  width: 32%;
+  bottom: 8%;
+  font: 600 1em Barlow;
+  text-transform: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  .workshop .display {
+    top: 10%;
+    width: 92%;
+    right: 4%;
+    height: 39%;
+  }
+  .workshop .customize {
+    left: 5%;
+    width: 48%;
+    top: 53%;
+  }
+  .workshop h1 {
+    font-size: min(8vw, 5vh);
+  }
+  .workshop h1 b {
+    display: block;
+  }
+  .designs button {
+    height: 5.5vh;
+    font-size: 1em;
+  }
+  .swatches button {
+    width: min(8vw, 4vh);
+  }
+  .workshop p {
+    width: 36%;
+    left: auto;
+    right: 5%;
+    top: 57%;
+    bottom: auto;
+  }
+  .workshop .back {
+    left: auto;
+    right: 5%;
+    bottom: 14%;
+    width: 39%;
+    padding: 0.65em 0.25em;
+  }
+  .workshop .ready {
+    width: 39%;
+  }
+  .workshop .ready button {
+    font-size: 1.55em;
+  }
+}

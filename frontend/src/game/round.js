@@ -1,9 +1,11 @@
+import { complexions } from "./characters.js";
 import { advance, player } from "./simulation.js";
-import { award } from "./career.js";
+import { bursts, finalShot, tagOut } from "./highlights.js";
+import { award, callsigns } from "./career.js";
 import * as T from "three";
 import { avatar, stage, wooden, part } from "./models.js";
 import { Motion, direction } from "./motion.js";
-import { eye, vault, obstruction } from "./compound.js";
+import { eye, height, vault, obstruction } from "./compound.js";
 import { build } from "./site.js";
 
 let audio, buffers, noise;
@@ -65,14 +67,18 @@ export function startRound(canvas, controls, look, update, finish) {
   const view = stage(canvas),
     { scene, cam, renderer } = view;
   build(view);
+  const fx = bursts(scene);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const threats = new Map();
+  let ending, lastHit = 0, lastHurt = 0, attacker;
   cam.fov = 75;
   cam.updateProjectionMatrix();
   scene.add(cam);
-  const toy = wooden(cam);
+  const toy = wooden(cam, look);
   toy.rotation.order = "YXZ";
   toy.rotation.y = Math.PI - 0.22;
   const ball = new T.SphereGeometry(0.5, 12, 8);
-  const tone = ["#995035", "#85462e"][skin];
+  const tone = complexions[skin];
   for (const z of [-0.04, 0.34]) {
     part(toy, tone, 0, -0.12, z, 0.18, 0.19, 0.17, ball);
     part(
@@ -128,8 +134,13 @@ export function startRound(canvas, controls, look, update, finish) {
       pitch = pose = 0;
       jump = fire = human.trigger = false;
       for (let i = 1; i < 8; i++) {
-        const bot = player(i, i % 2, true);
-        bot.p.look = { skin: bot.p.skin, outfit: Math.floor(i / 2) };
+        const bot = player(i, i % 4, true);
+        bot.p.look = {
+          skin: bot.p.skin,
+          gun: i % 2,
+          finish: i % 4,
+          outfit: Math.floor(i / 4),
+        };
         room.seats.set(i, bot);
       }
     }
@@ -152,7 +163,10 @@ export function startRound(canvas, controls, look, update, finish) {
     receive();
   }, 40);
   function reset() {
+    for (const f of touch.values()) if (f.key === "stick") f.target.firstChild.style.transform = "";
     keys.clear();
+    human.trigger = false;
+    jump = false;
     fire = false;
     axis = null;
     touch.clear();
@@ -171,7 +185,9 @@ export function startRound(canvas, controls, look, update, finish) {
     pitch = T.MathUtils.clamp(pitch - y * 0.0032, -1.35, 1.35);
   }
   on(window, "keydown", (e) => {
-    if (controls.querySelector(".cover") || e.repeat) return;
+    if (closed || controls.querySelector(".cover")) return;
+    if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+    if (e.repeat) return;
     keys.add(e.code);
     action(e.code);
   });
@@ -179,9 +195,11 @@ export function startRound(canvas, controls, look, update, finish) {
   on(window, "blur", reset);
   on(document, "pointerlockchange", reset);
   on(controls, "pointerdown", (e) => {
-    const key = e.target.closest("[data-key]")?.dataset.key;
+    if (closed) return;
+    const button = e.target.closest("[data-key]");
+    const key = button?.dataset.key;
     if (!key && e.target !== canvas) return;
-    if (e.pointerType === "mouse") {
+    if (!key && e.pointerType === "mouse") {
       if (document.pointerLockElement !== canvas) {
         canvas.requestPointerLock()?.catch(() => {});
         return;
@@ -192,12 +210,14 @@ export function startRound(canvas, controls, look, update, finish) {
       }
       return;
     }
-    e.target.setPointerCapture(e.pointerId);
+    const target = button || canvas;
+    if (target.disabled) return;
+    target.setPointerCapture(e.pointerId);
     touch.set(e.pointerId, {
       key,
       x: e.clientX,
       y: e.clientY,
-      target: e.target,
+      target,
     });
     if (key === "fire") {
       fire = true;
@@ -206,6 +226,7 @@ export function startRound(canvas, controls, look, update, finish) {
     action(key);
   });
   on(document, "pointermove", (e) => {
+    if (closed) return;
     if (document.pointerLockElement === canvas) {
       turnCamera(e.movementX, e.movementY);
       return;
@@ -215,8 +236,9 @@ export function startRound(canvas, controls, look, update, finish) {
     const x = e.clientX - f.x,
       z = e.clientY - f.y;
     if (f.key === "stick") {
-      const n = Math.max(35, Math.hypot(x, z));
-      axis = { x: x / n, z: z / n, sprint: n > 44 };
+      const radius = Math.hypot(x,z);
+      const strength = T.MathUtils.clamp((radius-4)/30,0,1) / Math.max(radius,1);
+      axis = { x: x*strength, z: z*strength, sprint: radius > 42 };
       f.target.firstChild.style.transform =
         "translate(" + axis.x * 34 + "px," + axis.z * 34 + "px)";
     } else if (!f.key || f.key === "fire") {
@@ -236,6 +258,7 @@ export function startRound(canvas, controls, look, update, finish) {
   }
   on(window, "pointerup", release);
   on(window, "pointercancel", release);
+  on(controls, "lostpointercapture", release);
   function receive() {
     const p = state.players.find((q) => q.id === state.id);
     if (!me || (!live && !state.wait)) {
@@ -248,11 +271,7 @@ export function startRound(canvas, controls, look, update, finish) {
     const starting = !live && !state.wait;
     live = !state.wait;
     me = p;
-    if (p.rank) {
-      closed = true;
-      finish(award({ rank: p.rank, tags: p.tags, kills: p.tags }));
-      return;
-    }
+
     for (const q of state.players) {
       const old = models.get(q.id);
       if (starting && old) {
@@ -273,6 +292,7 @@ export function startRound(canvas, controls, look, update, finish) {
           skin: q.skin,
           motion: new Motion(),
           kick: 0,
+          flinch: 0,
           crouch: 0,
           prone: 0,
           angle: q.yaw,
@@ -287,12 +307,37 @@ export function startRound(canvas, controls, look, update, finish) {
       pow(dist, (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / Math.max(1, dist));
       models.get(q.id).kick = 1;
       const now = performance.now();
-      if (event.from === p.id && event.to != null) {
-        hit = now + 240;
-        msg = event.out ? "TAGGED OUT!" : "HIT!";
-        until = now + 600;
+      if (event.to == null) continue;
+      const victim = state.players.find(actor => actor.id === event.to);
+      const model = models.get(event.to);
+      model.flinch = 1;
+      if (event.out) {
+        model.fall = tagOut(model, q);
+        model.downAt = now;
       }
-      if (event.to === p.id) hurt = now + 320;
+      if (!reduced && (victim !== p || third)) {
+        fx.emit({...victim, y:victim.y+height(victim)*.65},now,event.out?"out":"hit");
+      }
+      if (event.from === p.id) {
+        lastHit = now;
+        hit = now + 280;
+        msg = event.out ? callsigns[event.to] + " tagged out" : "Hit · " + victim.hp + "/3 left";
+        until = now + (event.out ? 1200 : 400);
+      }
+      if (victim === p) {
+        attacker = callsigns[q.id];
+        lastHurt = now;
+        hurt = now + 350;
+        threats.set(q.id,{angle:Math.atan2(dx,-dz),until:now+1550});
+      }
+    }
+    if (p.rank) {
+      closed = true;
+      reset();
+      const won=p.rank===1;
+      const now=performance.now();
+      ending={now,won,shot:finalShot(models.get(p.id),won,reduced)};
+      if(won && !reduced) fx.emit({...p,y:1.45},now,"win");
     }
   }
   renderer.setAnimationLoop(() => {
@@ -334,7 +379,12 @@ export function startRound(canvas, controls, look, update, finish) {
         .addScaledVector(dir, Math.min(18, obstruction(origin, dir)));
       cam.lookAt(aimPoint);
     }
-    toy.visible = !external && live;
+    toy.visible = !external && live && !ending;
+    if (!ending && !reduced && now < hurt) {
+      const impact = (hurt-now)/350;
+      cam.rotateZ(Math.sin(impact*12)*.036*impact);
+      cam.rotateX(.035*impact*impact);
+    }
     toy.position.set(
       0.225,
       -0.235 +
@@ -348,7 +398,15 @@ export function startRound(canvas, controls, look, update, finish) {
       const m = models.get(q.id),
         pos = m.g.position,
         self = q === me;
-      m.g.visible = !!q.hp && (!self || external);
+      if (!q.hp) {
+        if (m.fall) {
+          const elapsed=(now-m.downAt)/1000;
+          m.fall(elapsed);
+          if (elapsed>=1.96) m.fall=null;
+        }
+        continue;
+      }
+      m.g.visible = !self || external;
       const dx = (q.x - pos.x) * blend,
         dz = (q.z - pos.z) * blend;
       pos.x += dx;
@@ -361,7 +419,7 @@ export function startRound(canvas, controls, look, update, finish) {
             blend;
       m.g.rotation.y = Math.PI - m.angle;
       const foot = Math.floor(m.motion.stride / Math.PI);
-      m.motion.travel(dx, dz, dt, m.angle);
+      m.motion.travel(dx, dz, dt, m.angle, m.g.scale.y);
       if (!q.y && Math.floor(m.motion.stride / Math.PI) !== foot) {
         const x = q.x - me.x,
           z = q.z - me.z,
@@ -375,6 +433,9 @@ export function startRound(canvas, controls, look, update, finish) {
       m.crouch += ((q.pose === 1 || q.vaulting ? 1 : 0) - m.crouch) * blend;
       m.prone += ((q.pose === 2 ? 1 : 0) - m.prone) * blend;
       m.kick *= Math.exp(-dt * 12);
+      m.flinch *= Math.exp(-dt * 9);
+      m.mesh.material.emissive.setHex(0xff983c);
+      m.mesh.material.emissiveIntensity = m.flinch * .85;
       const jump =
         q.y > 0 ? T.MathUtils.clamp(0.5 + (pos.y - q.y) * 1.3, 0.12, 0.88) : -1;
       m.pose(
@@ -386,13 +447,32 @@ export function startRound(canvas, controls, look, update, finish) {
           crouch: m.crouch,
           prone: m.prone,
           kick: m.kick,
+          flinch: m.flinch,
           jump,
           aim: live ? 1 : 0,
           slope: -q.pitch,
         },
       );
     }
+    fx.draw(now);
+    const incoming=[];
+    for(const [id,threat] of threats) {
+      if (now>threat.until) threats.delete(id);
+      else incoming.push({id,angle: Math.round((threat.angle-yaw)*180/Math.PI)});
+    }
+    if (ending) {
+      const elapsed=(now-ending.now)/1000;
+      ending.shot(cam,elapsed);
+      if (elapsed >= (ending.won ? 2.85 : 1.92)) {
+        renderer.setAnimationLoop(null);
+        finish(award({ rank: me.rank, tags: me.tags, kills: me.tags }));
+        return;
+      }
+    }
     const next = {
+      ending: ending && (ending.won ? "win" : "out"),
+      attacker, incoming, lastHit, lastHurt, tags: me.tags,
+      sprint: !!axis?.sprint && !pose,
       hp: me.hp,
       count: state.players.filter((q) => q.hp).length,
       wait: state.wait,

@@ -1,5 +1,7 @@
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, readFile, copyFile } from "node:fs/promises";
 import { characterFile } from "../src/game/export.js";
+import { names } from "../src/game/characters.js";
+import { loadToy } from "../src/game/toys.js";
 import { portrait } from "./portraits.mjs";
 globalThis.FileReader = class {
   async readAsArrayBuffer(blob) {
@@ -8,8 +10,19 @@ globalThis.FileReader = class {
   }
 };
 await mkdir("public/characters", { recursive: true });
-for (const [skin, name] of ["Tobi", "Ada"].entries()) {
-  const head = await portrait(skin === 1);
-  const data = await characterFile({ skin, portrait: head });
+await mkdir("public/guns", { recursive: true });
+await copyFile(
+  "../ui/glbs/wooden_toy_gun.glb",
+  "public/guns/wooden_toy_gun.glb",
+);
+const toy = await readFile("public/guns/wooden_toy_gun.glb");
+await loadToy(toy.buffer.slice(toy.byteOffset, toy.byteOffset + toy.length));
+for (const [skin, name] of names.entries()) {
+  const head = await portrait(skin);
+  const data = await characterFile({
+    skin,
+    gun: skin >= 2 ? 1 : 0,
+    portrait: head,
+  });
   await writeFile("public/characters/" + name + ".glb", new Uint8Array(data));
 }

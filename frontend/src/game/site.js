@@ -82,7 +82,7 @@ export function build({ scene, sun }) {
   const stone = new T.DodecahedronGeometry(0.5);
   for (const b of [
     ...blocks,
-    { x: 0, z: 0, w: 90, d: 80, h: 0.1, y: -0.13, kind: "earth" },
+    { x: 0, z: 0, w: 112, d: 116, h: 0.1, y: -0.13, kind: "earth" },
     ...[-8, 8].map((x) => ({
       x,
       z: 0,

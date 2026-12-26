@@ -16,7 +16,7 @@ export function collapse(actor,map,source){
  const start=new Map(mesh.skeleton.bones.map(b=>[b,b.rotation.clone()]))
  const weapon=blaster.rotation.x
  mesh.visible=g.visible=true
- actor.bar.visible=false
+ if(actor.bar) actor.bar.visible=false
  return t=>{
    const recoil=Math.sin(Math.PI*Math.min(1,t/.31))
    const knees=step(t,.07,.53)
@@ -34,7 +34,8 @@ export function collapse(actor,map,source){
    torso.rotation.z=lerp(start.get(torso).z,side*.07,blend)+side*(recoil*.22+curl*.25)
    head.rotation.x=lerp(start.get(head).x,-.25,blend)+curl*.57-recoil*.12
    head.rotation.y=lerp(start.get(head).y,side*1.13,fall)
-   for(const {eye} of eyes)eye.scale.y=Math.max(.055,1-step(t,0,.19))
+   if(rig.portrait)rig.portrait.morphTargetInfluences[0]=step(t,0,.2)
+   for(const {eye} of eyes ?? [])eye.scale.y=Math.max(.055,1-step(t,0,.19))
    for(const {s,leg,knee,ankle,arm,elbow,hand} of limbs){
      const stagger=step(t,.08+(side===s?.08:0),.52)
      leg.rotation.x=lerp(start.get(leg).x,.04,stagger)-curl*(.96+s*.18)
@@ -51,7 +52,7 @@ export function collapse(actor,map,source){
    mesh.material.emissive.setHex(0xff7646)
    mesh.material.emissiveIntensity=.86*(1-step(t,0,.24))
    mesh.material.userData.fade.value=step(t,1.26,1.95)
-   if(t>=1.96)g.visible=true
+   if(t>=1.96)g.visible=false
  }
 }
 

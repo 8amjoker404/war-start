@@ -99,6 +99,10 @@ export function animate(
     impact = motion?.impact || 0;
   const jump = motion?.jump ?? -1;
   const weight = jump < 0 ? 0 : Math.min(1, jump * 7, (1 - jump) * 7);
+  // Step out with the leading foot, then bring the other foot in.
+  // The camera looks down -Z, while the character faces local +Z.
+  const lateral = Math.abs(side) * speed * (1 - weight) * (1 - prone);
+  const spread = (1 - Math.cos(stride)) * 0.5;
   const gait = (k) =>
     mix(
       sample(clips.walk, 26, 134, phase, k),
@@ -118,7 +122,8 @@ export function animate(
     prone,
   );
   hips.rotation.x = prone * 1.5;
-  hips.rotation.y = wave * 0.08;
+  hips.rotation.y = wave * 0.08 - Math.sign(side) * lateral * 0.32;
+  hips.position.y += lateral * (0.023 * Math.abs(Math.sin(stride)) - 0.065 - spread * 0.06);
   torso.position.y = 0.01 + Math.sin(t * 3) * 0.012;
   torso.rotation.x =
     (fight
@@ -129,7 +134,7 @@ export function animate(
         crouch * 0.26
       : 0) *
     (1 - prone);
-  torso.rotation.y = -wave * 0.18;
+  torso.rotation.y = -wave * 0.18 + Math.sign(side) * lateral * 0.32;
   torso.rotation.z = side * speed * 0.15;
   head.rotation.x = -torso.rotation.x * 0.75 - prone * 1.12;
   const kick = motion?.kick || 0,
@@ -176,13 +181,19 @@ export function animate(
       0.12 + wave * s * 0.33,
       prone,
     );
-    leg.rotation.z =
-      s * (0.052 + crouch * 0.14) - wave * s * side * 0.56 + prone * s * 0.16;
+    const lift = Math.max(0, -s * Math.sign(side) * Math.sin(stride));
+    const flex = 0.32 + lift * (0.54 + run * 0.48);
+    leg.rotation.x = mix(leg.rotation.x, -flex * 0.52 - crouch * 1.06 - forward * wave * s * 0.48, lateral);
+    leg.rotation.z = s * (0.052 + crouch * 0.14 + prone * 0.16 +
+      lateral * (0.045 + spread * (0.28 + run * 0.14)));
+    leg.rotation.y = s * lateral * 0.19;
     knee.rotation.x = mix(
       bend + crouch * 2.02 + impact * 0.98,
       0.2 + Math.max(0, wave * s) * 0.61,
       prone,
     );
+    knee.rotation.x = mix(knee.rotation.x, flex + crouch * 2.02, lateral);
+    ankle.rotation.z = -leg.rotation.z * lateral;
     ankle.rotation.x = -(leg.rotation.x + knee.rotation.x) * 0.83;
     const pump = Math.sin(stride + 0.56) * s * speed;
     const breath = Math.sin(t * 2.6 + s * 0.54);

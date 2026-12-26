@@ -1,5 +1,34 @@
 import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { part } from "./models.js";
+
+// Lots beyond the boundary walls, in metres. Rotations are quarter turns.
+// The central gaps between the zinc roofs frame the two nearest shells.
+const lots = [
+  [4, 0, -24, 0],
+  [7, 0, 24, 2],
+  [2, -34, -1, 0],
+  [5, 34, 0, 1],
+  [3, 33, -18, 1],
+  [9, -32, 21, 0],
+  [6, 34, 16, -1],
+  [10, -35, -29, 0],
+  [1, 34, 28, 2],
+  [8, 7, -44, 2],
+];
+
+async function neighbourhood(scene) {
+  const { scene: street } = await new GLTFLoader().loadAsync(
+    "/unfinished-buildings.glb",
+  );
+  for (const [id, x, z, turns] of lots) {
+    const shell = street.getObjectByName("Structures_" + id);
+    shell.position.set(x, -0.08, z);
+    shell.rotation.y = (turns * Math.PI) / 2;
+    shell.castShadow = shell.receiveShadow = true;
+  }
+  scene.add(street);
+}
 
 // Folded, arching leaves with splits along the veins. Keep a small set of
 // reusable shapes so all the plants around the perimeter can be instanced.
@@ -34,6 +63,9 @@ function frond(seed, palm) {
   return geo;
 }
 export function surroundings(scene, props, random) {
+  neighbourhood(scene).catch((error) =>
+    console.warn("Could not load neighbouring buildings", error),
+  );
   const sky = new T.Mesh(
     new T.SphereGeometry(135, 48, 24),
     new T.ShaderMaterial({
@@ -59,8 +91,10 @@ export function surroundings(scene, props, random) {
   const rock = new T.DodecahedronGeometry(0.5);
   for (let i = 0; i < 68; i++) {
     const a = i * 2.4,
-      x = Math.cos(a) * (22 + random() * 7),
-      z = Math.sin(a) * (17 + random() * 7);
+      edge = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))),
+      x = (Math.cos(a) / edge) * (20 + random() * 2),
+      z = (Math.sin(a) / edge) * (14 + random() * 2);
+    if (Math.abs(x) < 5 && i % 4 !== 0) continue;
     const high = i % 3 === 0,
       h = high ? 5 + random() * 6 : 2 + random() * 3;
     const tilt = (random() - 0.5) * 0.23;
@@ -111,7 +145,8 @@ export function surroundings(scene, props, random) {
   // Corrugated roofs, a raised water tank and power lines beyond the compound.
   for (const side of [-1, 1]) {
     for (let i = -2; i <= 2; i++) {
-      const x = i * 9,
+      if (i === 0) continue;
+      const x = i * 11.5,
         z = side * (20 + random() * 6),
         h = 3.8 + random() * 2;
       part(

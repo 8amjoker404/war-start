@@ -151,8 +151,7 @@ main.studio {
 }
 .customRow,
 .kits button,
-.kits > div,
-.ready div {
+.kits > div {
   display: flex;
   align-items: center;
 }
@@ -212,14 +211,6 @@ main.studio {
   right: 5.4%;
   width: 21%;
 }
-.ready div {
-  justify-content: center;
-  text-transform: none;
-  gap: 0.55em;
-  font: 600 0.95em Barlow;
-  margin-bottom: 1.25em;
-  text-shadow: 0 1px 4px #00317a;
-}
 .ready button {
   width: 100%;
   height: min(9vh, 5.6vw);
@@ -254,8 +245,7 @@ main.studio {
     font-size: min(9vw, 5.6vh);
     margin: 0.12em 0 0.18em;
   }
-  .customize small,
-  .ready div {
+  .customize small {
     display: none;
   }
   .sex,
@@ -348,5 +338,23 @@ main.studio {
     left: 4%;
     width: 40%;
     height: 4.5vh;
+  }
+}
+.sex {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: auto;
+  gap: 5px;
+}
+.sex button {
+  width: auto;
+  height: min(5.6vh, 4vw);
+}
+@media (max-aspect-ratio: 1/1) {
+  .sex button {
+    height: 4.1vh;
+  }
+  .customRow {
+    height: 4.8vh;
   }
 }

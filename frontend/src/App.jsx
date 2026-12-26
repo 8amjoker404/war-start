@@ -20,6 +20,9 @@ import "@fontsource/anton/400.css";
 import "./App.css";
 
 import Setup from "./components/Setup";
+import Workshop from "./components/Workshop";
+import { names } from "./game/characters";
+import { designs, finishes } from "./game/toys";
 function Match({ look, finish, menu, help }) {
   const canvas = useRef(),
     controls = useRef();
@@ -98,8 +101,17 @@ export default function App() {
         body = 0,
         legs = 0,
         outfit = 0,
+        gun = 1,
+        finish = 0,
       } = JSON.parse(localStorage.warLook || "null") || {};
-      return { skin: skin === 0 ? 0 : 1, body, legs, outfit };
+      return {
+        skin: names[skin] ? skin : 1,
+        body,
+        legs,
+        outfit,
+        gun: designs[gun] ? gun : 1,
+        finish: finishes[finish] ? finish : 0,
+      };
     }),
     [sound, toggle] = useState(() => localStorage.muted !== "yes"),
     [screen, set] = useState("home"),
@@ -121,6 +133,10 @@ export default function App() {
       document.removeEventListener("keydown", key);
     };
   }, []);
+  function change(value) {
+    pick(value);
+    localStorage.warLook = JSON.stringify(value);
+  }
   function play() {
     unlock();
     next((n) => n + 1);
@@ -136,7 +152,9 @@ export default function App() {
     toggle(!sound);
   }
   return (
-    <main className={screen === "home" ? "studio" : ""}>
+    <main
+      className={screen === "home" || screen === "workshop" ? "studio" : ""}
+    >
       {playing ? (
         <Match
           key={round}
@@ -185,14 +203,9 @@ export default function App() {
             </nav>
           </header>
           {screen === "home" ? (
-            <Setup
-              look={look}
-              change={(value) => {
-                pick(value);
-                localStorage.warLook = JSON.stringify(value);
-              }}
-              play={play}
-            />
+            <Setup look={look} change={change} play={() => set("workshop")} />
+          ) : screen === "workshop" ? (
+            <Workshop look={look} change={change} back={leave} play={play} />
           ) : (
             <article>
               <h2>{screen.rank === 1 ? "You won!" : "Tagged out"}</h2>
@@ -203,6 +216,7 @@ export default function App() {
               <button className="play" onClick={play}>
                 Play again
               </button>
+              <button onClick={() => set("workshop")}>Change toy</button>
               <button onClick={leave}>Back to lobby</button>
             </article>
           )}
@@ -219,6 +233,10 @@ export default function App() {
               <X />
             </button>
             <h2>How to play</h2>
+            <p>
+              Pick a player, then choose a wooden toy and binding color in the
+              workshop. Drag to inspect it. Both designs play the same.
+            </p>
             <p>
               Explore for 30 seconds, then face seven bots in a local round.
               Three hits and you’re out. Last player standing wins.
