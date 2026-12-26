@@ -34,7 +34,9 @@ export class Motion {
     const blend = 1 - Math.exp(-dt * 18);
     const speed = dist / Math.max(0.001, dt);
     this.speed += (speed - this.speed) * blend;
-    this.stride += (dist * 2 * Math.PI) / ((2.6 + 0.14 * speed) * scale);
+    // Shorter steps in a shuffle keep the trailing foot from sliding.
+    const cycle = (2.6 + 0.14 * this.speed) * (1 - 0.27 * Math.abs(this.side));
+    this.stride += (dist * 2 * Math.PI) / (cycle * scale);
     const n = Math.max(0.001, dist);
     this.side +=
       ((dx * Math.cos(yaw) + dz * Math.sin(yaw)) / n - this.side) * blend;

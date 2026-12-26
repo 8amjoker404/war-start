@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
+  Clapperboard,
   Volume2,
   VolumeX,
   Maximize,
@@ -11,14 +12,17 @@ import {
   Menu,
   Heart,
   ArrowUp,
-  Footprints,
+  View,
+  Crosshair,
   ArrowDown,
   MoveDown,
 } from "lucide-react";
+import { useMusic } from "./game/music";
 import { startRound, unlock } from "./game/round";
 import "@fontsource/anton/400.css";
 import "./App.css";
 
+import Story from "./components/Story";
 import Setup from "./components/Setup";
 import Workshop from "./components/Workshop";
 import { names } from "./game/characters";
@@ -40,56 +44,102 @@ function Match({ look, finish, menu, help }) {
   return (
     <section ref={controls} className="match">
       <canvas ref={canvas} />
-      <div className="stats">
-        <Users />
-        {hud.count || 1} / 8 <span />{" "}
-        {Array.from({ length: 3 }, (_, i) => (
-          <Heart size={19} key={i} fill={i < hud.hp ? "#ffbf28" : "none"} />
-        ))}
-      </div>
-      <button className="icon menu" aria-label="Match menu" onClick={menu}>
-        <Menu />
-      </button>
-      {hud.wait !== 0 ? (
-        <div className="wait">
-          <small>THE COMPOUND · WARRI, NIGERIA</small>
-          <h2>{hud.wait ? "Starting in " + hud.wait : "Getting ready…"}</h2>
-          {hud.wait > 0 && <p>Explore the compound · Tagging starts at zero</p>}
+      {hud.ending ? (
+        <div className={"final-shot " + hud.ending} role="status">
+          <div>
+            <small>
+              {hud.ending === "win"
+                ? "LAST PLAYER STANDING"
+                : "TAGGED BY " + hud.attacker}
+            </small>
+            <h2>{hud.ending === "win" ? "You win!" : "Tagged out!"}</h2>
+          </div>
         </div>
       ) : (
         <>
-          <div className={"sight " + (hud.hit ? "hit" : "")}>+</div>
-          {hud.hurt && <div className="hurt" />}
-          {hud.message && <strong className="notice">{hud.message}</strong>}
-          <div className="hint">
-            {hud.vault
-              ? "Space · Vault window"
-              : hud.lock
-                ? "WASD Move   /   Shift Run   /   Space Jump   /   C Crouch   /   Z Prone   /   V View"
-                : "Click to aim · Click again to fire"}
+          <div className="stats">
+            <Users />
+            {hud.count || 1} / 8 <span />{" "}
+            {Array.from({ length: 3 }, (_, i) => (
+              <Heart size={19} key={i} fill={i < hud.hp ? "#ffbf28" : "none"} />
+            ))}
+            <span />
+            <Crosshair size={17} />
+            {hud.tags || 0}
+          </div>
+          <button className="icon menu" aria-label="Match menu" onClick={menu}>
+            <Menu />
+          </button>
+          {hud.wait !== 0 ? (
+            hud.wait > 0 && hud.wait <= 3 ? (
+              <div key={hud.wait} className="count-in">
+                {hud.wait}
+              </div>
+            ) : (
+              <div className="wait">
+                <small>THE COMPOUND · WARRI, NIGERIA</small>
+                <h2>
+                  {hud.wait ? "Starting in " + hud.wait : "Getting ready…"}
+                </h2>
+                {hud.wait > 0 && (
+                  <p>Explore the compound · Tagging starts at zero</p>
+                )}
+              </div>
+            )
+          ) : (
+            <>
+              {hud.incoming?.map(({ id, angle }) => (
+                <div
+                  key={id}
+                  className="bearing"
+                  style={{
+                    transform: "translate(-50%,-50%) rotate(" + angle + "deg)",
+                  }}
+                />
+              ))}
+              <div
+                key={hud.lastHit}
+                className={"sight " + (hud.hit ? "hit" : "")}
+              >
+                +
+              </div>
+              {hud.hurt && <div key={"hurt" + hud.lastHurt} className="hurt" />}
+              {hud.message && (
+                <strong key={"notice" + hud.lastHit} className="notice">
+                  {hud.message}
+                </strong>
+              )}
+              <div className="hint">
+                {hud.vault
+                  ? "Space · Vault window"
+                  : hud.lock
+                    ? "WASD Move   /   Shift Run   /   Space Jump   /   C Crouch   /   Z Prone   /   V View"
+                    : "Click to aim · Click again to fire"}
+              </div>
+            </>
+          )}
+          <div className={"mobile" + (hud.sprint ? " sprint" : "")}>
+            <div className="stick" data-key="stick">
+              <i />
+            </div>
+            <button data-key="fire" disabled={hud.wait !== 0}>
+              POW
+            </button>
+            <button aria-label={hud.vault ? "Vault" : "Jump"} data-key="Space">
+              {hud.vault ? <b>Vault</b> : <ArrowUp />}
+            </button>
+            <button aria-label="Crouch" data-key="KeyC">
+              <ArrowDown />
+            </button>
+            <button aria-label="Lie down" data-key="KeyZ">
+              <MoveDown />
+            </button>
+            <button aria-label="Switch camera" data-key="KeyV">
+              <View />
+            </button>
           </div>
         </>
       )}
-      <div className="mobile">
-        <div className="stick" data-key="stick">
-          <i />
-        </div>
-        <button data-key="fire" disabled={hud.wait !== 0}>
-          POW
-        </button>
-        <button data-key="Space">
-          <ArrowUp />
-        </button>
-        <button data-key="KeyC">
-          <ArrowDown />
-        </button>
-        <button data-key="KeyZ">
-          <MoveDown />
-        </button>
-        <button data-key="KeyV">
-          <Footprints />
-        </button>
-      </div>
       {help && <div className="cover" />}
     </section>
   );
@@ -118,7 +168,26 @@ export default function App() {
     [help, open] = useState(false),
     [full, expand] = useState(false),
     [round, next] = useState(0);
+  useMusic(screen, sound);
   const playing = screen === "match";
+  const finishMatch = useCallback((result) => {
+    if (
+      result.rank === 1 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      set({ epilogue: result });
+    else set(result);
+    open(false);
+  }, []);
+  const finishStory = useCallback(() => {
+    set((current) =>
+      current === "story"
+        ? "match"
+        : current === "replay"
+          ? "home"
+          : current.epilogue || current,
+    );
+  }, []);
   useEffect(() => {
     function change() {
       expand(!!document.fullscreenElement);
@@ -140,7 +209,10 @@ export default function App() {
   function play() {
     unlock();
     next((n) => n + 1);
-    set("match");
+    const showStory =
+      round === 0 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    set(showStory ? "story" : "match");
     open(false);
   }
   function leave() {
@@ -151,6 +223,19 @@ export default function App() {
     localStorage.muted = sound ? "yes" : "no";
     toggle(!sound);
   }
+  if (screen === "story" || screen === "replay" || screen.epilogue) {
+    return (
+      <main>
+        <Story
+          sound={sound}
+          mute={mute}
+          look={look}
+          epilogue={!!screen.epilogue}
+          finish={finishStory}
+        />
+      </main>
+    );
+  }
   return (
     <main
       className={screen === "home" || screen === "workshop" ? "studio" : ""}
@@ -159,7 +244,7 @@ export default function App() {
         <Match
           key={round}
           look={look}
-          finish={set}
+          finish={finishMatch}
           menu={() => open(true)}
           help={help}
         />
@@ -173,6 +258,19 @@ export default function App() {
               WAR START <span className="city">Warri, Nigeria</span>
             </div>
             <nav>
+              {screen === "home" && (
+                <button
+                  className="icon"
+                  aria-label="Watch street story"
+                  title="Watch street story"
+                  onClick={() => {
+                    unlock();
+                    set("replay");
+                  }}
+                >
+                  <Clapperboard />
+                </button>
+              )}
               <button
                 className="icon"
                 onClick={mute}
@@ -250,8 +348,8 @@ export default function App() {
               nearby window to vault with Space, or use Space to jump.
             </p>
             <p>
-              On touch, drag the stick to move, swipe to look and hold POW to
-              fire. Play in landscape.
+              On touch, push the stick farther to sprint. Swipe to look or drag
+              POW to aim while firing. The red arrows show where hits came from.
             </p>
             {playing && (
               <p>

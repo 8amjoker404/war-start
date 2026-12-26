@@ -1,6 +1,7 @@
+import { soundContext } from "./music.js";
 import { complexions } from "./characters.js";
 import { advance, player } from "./simulation.js";
-import { bursts, finalShot, tagOut } from "./highlights.js";
+import { bursts, finalShot, flyIn, tagOut } from "./highlights.js";
 import { award, callsigns } from "./career.js";
 import * as T from "three";
 import { avatar, stage, wooden, part } from "./models.js";
@@ -8,37 +9,65 @@ import { Motion, direction } from "./motion.js";
 import { eye, height, vault, obstruction } from "./compound.js";
 import { build } from "./site.js";
 
-let audio, buffers, noise;
-function stepSound(distance, pan, quiet) {
-  if (localStorage.muted === "yes" || distance > 11) return;
-  if (!noise) {
-    noise = audio.createBuffer(
-      1,
-      Math.floor(audio.sampleRate * 0.13),
-      audio.sampleRate,
-    );
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  }
+let audio, buffers, footsteps, loadingSteps;
+function stepSound(player, listener, yaw, foot, speed, landing) {
+  if (!footsteps || localStorage.muted === "yes") return;
+  const dx = player.x - listener.x,
+    dz = player.z - listener.z;
+  const distance = Math.hypot(dx, dz);
+  const run = T.MathUtils.smoothstep(speed, 3.8, 5.8);
+  const radius =
+    player.pose === 2 ? 3 : player.pose ? 5 : landing ? 14 : 10 + run * 3;
+  if (distance >= radius) return;
   const source = audio.createBufferSource(),
-    filter = audio.createBiquadFilter(),
-    gain = audio.createGain(),
+    volume = audio.createGain(),
     stereo = audio.createStereoPanner();
-  source.buffer = noise;
-  filter.frequency.value = 260 + Math.random() * 220;
-  gain.gain.value = (quiet ? 0.045 : 0.34) / (1 + 0.42 * distance);
-  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.13);
-  stereo.pan.value = pan;
-  source
-    .connect(filter)
-    .connect(gain)
-    .connect(stereo)
-    .connect(audio.destination);
-  source.start();
+  const strength = landing
+    ? 0.78
+    : player.pose === 2
+      ? 0.08
+      : player.pose
+        ? 0.18
+        : 0.43 + 0.2 * run;
+  volume.gain.value = strength * (1 - distance / radius) ** 1.45;
+  stereo.pan.value =
+    (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / Math.max(distance, 1);
+  const index = landing
+    ? 5
+    : player.pose
+      ? 4
+      : (foot % 2) + 2 * Math.floor(Math.random() * 2);
+  source.buffer = footsteps;
+  source.playbackRate.value =
+    (landing ? 0.88 : 0.96 + run * 0.1) + Math.random() * 0.08;
+  source.connect(volume);
+  if (distance > 0) {
+    const from = eye(listener),
+      to = eye(player);
+    const ray = new T.Vector3(dx, to.y - from.y, dz);
+    const length = ray.length();
+    if (obstruction(from, ray.normalize()) < length) {
+      const wall = audio.createBiquadFilter();
+      wall.frequency.value = 720;
+      volume.gain.value *= 0.45;
+      volume.connect(wall).connect(stereo);
+    } else volume.connect(stereo);
+  } else volume.connect(stereo);
+  stereo.connect(audio.destination);
+  source.start(0, index * 0.35, 0.35);
 }
+
 export function unlock() {
-  audio ??= new AudioContext();
-  audio.resume();
+  audio = soundContext();
+  loadingSteps ??= fetch("/steps.wav")
+    .then((r) => r.arrayBuffer())
+    .then((bytes) => audio.decodeAudioData(bytes))
+    .then((decoded) => {
+      footsteps = decoded;
+    })
+    .catch(() => {
+      loadingSteps = null;
+    });
   buffers ??= Promise.all(
     ["voice", "pow"].map(async (name) =>
       audio.decodeAudioData(
@@ -46,6 +75,43 @@ export function unlock() {
       ),
     ),
   ).catch(() => []);
+}
+let streetBuffers;
+export function storyAudio() {
+  streetBuffers ??= Object.fromEntries(
+    ["street", "horn"].map((name) => [
+      name,
+      fetch("/" + name + ".wav")
+        .then((r) => r.arrayBuffer())
+        .then((bytes) => audio.decodeAudioData(bytes))
+        .catch(() => null),
+    ]),
+  );
+  const sources = new Set();
+  let stopped = false;
+  return {
+    async play(name, offset, duration) {
+      if (localStorage.muted === "yes") return;
+      const clips =
+        name === "pow" ? await buffers : [await streetBuffers[name]];
+      if (stopped) return;
+      for (const [i, clip] of clips.entries()) {
+        if (!clip) continue;
+        const source = audio.createBufferSource(),
+          gain = audio.createGain();
+        source.buffer = clip;
+        gain.gain.value = i ? 0.28 : 0.84;
+        source.connect(gain).connect(audio.destination);
+        source.onended = () => sources.delete(source);
+        sources.add(source);
+        source.start(0, offset, duration);
+      }
+    },
+    stop() {
+      stopped = true;
+      for (const source of sources) source.stop();
+    },
+  };
 }
 async function pow(distance, pan) {
   if (localStorage.muted === "yes") return;
@@ -70,7 +136,10 @@ export function startRound(canvas, controls, look, update, finish) {
   const fx = bursts(scene);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const threats = new Map();
-  let ending, lastHit = 0, lastHurt = 0, attacker;
+  let ending,
+    lastHit = 0,
+    lastHurt = 0,
+    attacker;
   cam.fov = 75;
   cam.updateProjectionMatrix();
   scene.add(cam);
@@ -123,6 +192,7 @@ export function startRound(canvas, controls, look, update, finish) {
     live: false,
     start: performance.now() + 30000,
   };
+  let intro = !reduced;
   const timer = setInterval(() => {
     if (closed) return;
     const now = performance.now();
@@ -163,7 +233,8 @@ export function startRound(canvas, controls, look, update, finish) {
     receive();
   }, 40);
   function reset() {
-    for (const f of touch.values()) if (f.key === "stick") f.target.firstChild.style.transform = "";
+    for (const f of touch.values())
+      if (f.key === "stick") f.target.firstChild.style.transform = "";
     keys.clear();
     human.trigger = false;
     jump = false;
@@ -188,6 +259,7 @@ export function startRound(canvas, controls, look, update, finish) {
     if (closed || controls.querySelector(".cover")) return;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (e.repeat) return;
+    intro = false;
     keys.add(e.code);
     action(e.code);
   });
@@ -196,12 +268,13 @@ export function startRound(canvas, controls, look, update, finish) {
   on(document, "pointerlockchange", reset);
   on(controls, "pointerdown", (e) => {
     if (closed) return;
+    intro = false;
     const button = e.target.closest("[data-key]");
     const key = button?.dataset.key;
     if (!key && e.target !== canvas) return;
     if (!key && e.pointerType === "mouse") {
       if (document.pointerLockElement !== canvas) {
-        canvas.requestPointerLock()?.catch(() => {});
+        canvas.requestPointerLock?.()?.catch(() => {});
         return;
       }
       if (e.button === 0) {
@@ -236,9 +309,10 @@ export function startRound(canvas, controls, look, update, finish) {
     const x = e.clientX - f.x,
       z = e.clientY - f.y;
     if (f.key === "stick") {
-      const radius = Math.hypot(x,z);
-      const strength = T.MathUtils.clamp((radius-4)/30,0,1) / Math.max(radius,1);
-      axis = { x: x*strength, z: z*strength, sprint: radius > 42 };
+      const radius = Math.hypot(x, z);
+      const strength =
+        T.MathUtils.clamp((radius - 4) / 30, 0, 1) / Math.max(radius, 1);
+      axis = { x: x * strength, z: z * strength, sprint: radius > 42 };
       f.target.firstChild.style.transform =
         "translate(" + axis.x * 34 + "px," + axis.z * 34 + "px)";
     } else if (!f.key || f.key === "fire") {
@@ -278,6 +352,7 @@ export function startRound(canvas, controls, look, update, finish) {
         old.g.position.set(q.x, 0, q.z);
         old.angle = q.yaw;
         old.motion = new Motion();
+        old.airborne = false;
         old.crouch = old.prone = 0;
       }
       if (old && old.skin !== q.skin) {
@@ -308,7 +383,7 @@ export function startRound(canvas, controls, look, update, finish) {
       models.get(q.id).kick = 1;
       const now = performance.now();
       if (event.to == null) continue;
-      const victim = state.players.find(actor => actor.id === event.to);
+      const victim = state.players.find((actor) => actor.id === event.to);
       const model = models.get(event.to);
       model.flinch = 1;
       if (event.out) {
@@ -316,28 +391,34 @@ export function startRound(canvas, controls, look, update, finish) {
         model.downAt = now;
       }
       if (!reduced && (victim !== p || third)) {
-        fx.emit({...victim, y:victim.y+height(victim)*.65},now,event.out?"out":"hit");
+        fx.emit(
+          { ...victim, y: victim.y + height(victim) * 0.65 },
+          now,
+          event.out ? "out" : "hit",
+        );
       }
       if (event.from === p.id) {
         lastHit = now;
         hit = now + 280;
-        msg = event.out ? callsigns[event.to] + " tagged out" : "Hit · " + victim.hp + "/3 left";
+        msg = event.out
+          ? callsigns[event.to] + " tagged out"
+          : "Hit · " + victim.hp + "/3 left";
         until = now + (event.out ? 1200 : 400);
       }
       if (victim === p) {
         attacker = callsigns[q.id];
         lastHurt = now;
         hurt = now + 350;
-        threats.set(q.id,{angle:Math.atan2(dx,-dz),until:now+1550});
+        threats.set(q.id, { angle: Math.atan2(dx, -dz), until: now + 1550 });
       }
     }
     if (p.rank) {
       closed = true;
       reset();
-      const won=p.rank===1;
-      const now=performance.now();
-      ending={now,won,shot:finalShot(models.get(p.id),won,reduced)};
-      if(won && !reduced) fx.emit({...p,y:1.45},now,"win");
+      const won = p.rank === 1;
+      const now = performance.now();
+      ending = { now, won, shot: finalShot(models.get(p.id), won, reduced) };
+      if (won && !reduced) fx.emit({ ...p, y: 1.45 }, now, "win");
     }
   }
   renderer.setAnimationLoop(() => {
@@ -379,11 +460,16 @@ export function startRound(canvas, controls, look, update, finish) {
         .addScaledVector(dir, Math.min(18, obstruction(origin, dir)));
       cam.lookAt(aimPoint);
     }
+    if (intro) {
+      const elapsed = (now - room.start + 30000) / 1000;
+      if (elapsed < 2.35) flyIn(cam, origin, elapsed);
+      else intro = false;
+    }
     toy.visible = !external && live && !ending;
     if (!ending && !reduced && now < hurt) {
-      const impact = (hurt-now)/350;
-      cam.rotateZ(Math.sin(impact*12)*.036*impact);
-      cam.rotateX(.035*impact*impact);
+      const impact = (hurt - now) / 350;
+      cam.rotateZ(Math.sin(impact * 12) * 0.036 * impact);
+      cam.rotateX(0.035 * impact * impact);
     }
     toy.position.set(
       0.225,
@@ -400,9 +486,9 @@ export function startRound(canvas, controls, look, update, finish) {
         self = q === me;
       if (!q.hp) {
         if (m.fall) {
-          const elapsed=(now-m.downAt)/1000;
+          const elapsed = (now - m.downAt) / 1000;
           m.fall(elapsed);
-          if (elapsed>=1.96) m.fall=null;
+          if (elapsed >= 1.96) m.fall = null;
         }
         continue;
       }
@@ -420,22 +506,21 @@ export function startRound(canvas, controls, look, update, finish) {
       m.g.rotation.y = Math.PI - m.angle;
       const foot = Math.floor(m.motion.stride / Math.PI);
       m.motion.travel(dx, dz, dt, m.angle, m.g.scale.y);
-      if (!q.y && Math.floor(m.motion.stride / Math.PI) !== foot) {
-        const x = q.x - me.x,
-          z = q.z - me.z,
-          d = Math.hypot(x, z);
-        stepSound(
-          d,
-          (x * Math.cos(yaw) + z * Math.sin(yaw)) / Math.max(1, d),
-          q.pose,
-        );
+      const landing = m.airborne && !q.y;
+      m.airborne = q.y > 0;
+      if (
+        !ending &&
+        !m.airborne &&
+        (landing || Math.floor(m.motion.stride / Math.PI) !== foot)
+      ) {
+        stepSound(q, me, yaw, foot, m.motion.speed, landing);
       }
       m.crouch += ((q.pose === 1 || q.vaulting ? 1 : 0) - m.crouch) * blend;
       m.prone += ((q.pose === 2 ? 1 : 0) - m.prone) * blend;
       m.kick *= Math.exp(-dt * 12);
       m.flinch *= Math.exp(-dt * 9);
       m.mesh.material.emissive.setHex(0xff983c);
-      m.mesh.material.emissiveIntensity = m.flinch * .85;
+      m.mesh.material.emissiveIntensity = m.flinch * 0.85;
       const jump =
         q.y > 0 ? T.MathUtils.clamp(0.5 + (pos.y - q.y) * 1.3, 0.12, 0.88) : -1;
       m.pose(
@@ -455,14 +540,18 @@ export function startRound(canvas, controls, look, update, finish) {
       );
     }
     fx.draw(now);
-    const incoming=[];
-    for(const [id,threat] of threats) {
-      if (now>threat.until) threats.delete(id);
-      else incoming.push({id,angle: Math.round((threat.angle-yaw)*180/Math.PI)});
+    const incoming = [];
+    for (const [id, threat] of threats) {
+      if (now > threat.until) threats.delete(id);
+      else
+        incoming.push({
+          id,
+          angle: Math.round(((threat.angle - yaw) * 180) / Math.PI),
+        });
     }
     if (ending) {
-      const elapsed=(now-ending.now)/1000;
-      ending.shot(cam,elapsed);
+      const elapsed = (now - ending.now) / 1000;
+      ending.shot(cam, elapsed);
       if (elapsed >= (ending.won ? 2.85 : 1.92)) {
         renderer.setAnimationLoop(null);
         finish(award({ rank: me.rank, tags: me.tags, kills: me.tags }));
@@ -471,7 +560,11 @@ export function startRound(canvas, controls, look, update, finish) {
     }
     const next = {
       ending: ending && (ending.won ? "win" : "out"),
-      attacker, incoming, lastHit, lastHurt, tags: me.tags,
+      attacker,
+      incoming,
+      lastHit,
+      lastHurt,
+      tags: me.tags,
       sprint: !!axis?.sprint && !pose,
       hp: me.hp,
       count: state.players.filter((q) => q.hp).length,

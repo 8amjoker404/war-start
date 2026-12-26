@@ -1,28 +1,105 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-NG">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
-    <title>War Start | Battle Royale</title>
+    <title>War Start | 3D Battle Royale in Warri, Nigeria</title>
+    <meta
+      name="description"
+      content="Play War Start in your browser. Pick a wooden toy, hide in unfinished buildings and outlast seven rivals in a 3D game of tag set in Warri, Nigeria."
+    />
+    <link rel="canonical" href="__SITE_ORIGIN__/" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="theme-color" content="#123433" />
+    <meta name="application-name" content="War Start" />
+    <meta name="apple-mobile-web-app-title" content="War Start" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="War Start" />
+    <meta property="og:locale" content="en_NG" />
+    <meta property="og:url" content="__SITE_ORIGIN__/" />
+    <meta property="og:title" content="War Start | Who owns the street?" />
+    <meta
+      property="og:description"
+      content="The gate just closed. Grab your wooden toy and outlast seven rivals in Warri, Nigeria. Play the 3D battle royale in your browser."
+    />
+    <meta property="og:image" content="__SITE_ORIGIN__/social-banner.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Ada and Tobi hold handmade wooden toys beside the War Start title and the words Who owns the street?"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="War Start | Who owns the street?" />
+    <meta
+      name="twitter:description"
+      content="Play a 3D game of hide-and-seek and wooden toy tag in Warri, Nigeria. Last player standing wins."
+    />
+    <meta name="twitter:image" content="__SITE_ORIGIN__/social-banner.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Ada and Tobi with wooden toys in War Start, set in Warri, Nigeria."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "War Start",
+        "url": "__SITE_ORIGIN__/",
+        "image": "__SITE_ORIGIN__/social-banner.png",
+        "description": "A 3D battle royale inspired by Nigerian childhood games. Hide, chase and tag seven computer-controlled rivals in unfinished buildings in Warri.",
+        "inLanguage": "en-NG",
+        "genre": ["Battle royale", "Action"],
+        "gamePlatform": "Web browser",
+        "playMode": "https://schema.org/SinglePlayer",
+        "isAccessibleForFree": true,
+        "contentLocation": { "@type": "City", "name": "Warri, Nigeria" }
+      }
+    </script>
   </head>
-  <body style="margin: 0; background: #111">
+  <body style="margin: 0; background: #123433">
     <div id="root">
       <div
         style="
-          height: 100dvh;
+          min-height: 100dvh;
           display: grid;
-          place-content: center;
+          justify-items: center;
+          align-content: center;
+          gap: 20px;
           text-align: center;
-          color: #ffdf38;
-          font: italic 900 9vw Arial;
-          background: radial-gradient(#473118, #151308);
+          color: white;
+          font: 600 16px system-ui;
+          background: radial-gradient(#cf5526, #591d18);
         "
       >
-        WAR START<progress
-          aria-label="Loading game"
-          style="width: 100%; accent-color: #ffdf38; height: 8px"
+        <img
+          src="/banner.png"
+          width="1500"
+          height="500"
+          alt="Ada and Tobi in War Start"
+          style="width: min(100%, 1000px); height: auto"
+        />
+        <h1 style="margin: 0; font-size: clamp(18px, 3vw, 30px)">
+          War Start · Battle Royale in Warri, Nigeria
+        </h1>
+        <p style="max-width: 35em; margin: 0 20px">
+          Choose a handmade wooden toy and take on seven rivals in a 3D game of
+          tag. Hide in unfinished buildings and be the last player standing.
+        </p>
+        <progress
+          aria-label="Loading War Start"
+          style="width: min(70%, 360px); accent-color: #ffda28"
         ></progress>
+        <noscript
+          >Enable JavaScript to play War Start in your browser.</noscript
+        >
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

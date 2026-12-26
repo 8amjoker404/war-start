@@ -52,3 +52,9 @@ To rebuild the four character GLBs and copy the wooden toy from `ui/glbs`, run `
 | Release pointer | Escape |
 
 On touch, use landscape, drag the left stick further to run, swipe to look, and use the right-side buttons. The match continues while the menu is open.
+
+## Branding and sharing
+
+The loading screen uses `frontend/public/banner.png` (1500 × 500). Link previews use `frontend/public/social-banner.png` (1200 × 630). To regenerate both banners and all icon sizes from the game characters, run `node scripts/branding.mjs` in `frontend` with Chrome installed.
+
+For a custom domain, set `VITE_SITE_URL` to the production HTTPS origin before building. Vercel supplies `VERCEL_PROJECT_PRODUCTION_URL` automatically when system variables are exposed. The build uses this origin for canonical and social URLs, structured data and the sitemap. Without a configured host, links are root-relative and the build omits the sitemap.

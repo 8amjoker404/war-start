@@ -56,6 +56,9 @@ export function batch(g) {
   });
 }
 export function stage(canvas) {
+  const mobileRound =
+    canvas.closest(".match, .street-film") &&
+    window.matchMedia("(pointer: coarse)").matches;
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -71,7 +74,8 @@ export function stage(canvas) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const resolution = mobileRound ? 1024 : 2048;
+    sun.shadow.mapSize.set(resolution, resolution);
     Object.assign(sun.shadow.camera, {
       left: -29,
       right: 29,
@@ -88,7 +92,9 @@ export function stage(canvas) {
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, mobileRound ? 1.25 : 1.6),
+    );
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
@@ -536,6 +542,9 @@ export function avatar(
   portrait.position.y = index === 2 ? 0.025 : index === 3 ? 0.021 : 0.061;
   portrait.scale.setScalar(0.954);
   portrait.castShadow = portrait.receiveShadow = true;
+  // A separate material keeps each player's dissolve independent, even for twins.
+  portrait.material = portrait.material.clone();
+  portrait.material.onBeforeCompile = mesh.material.onBeforeCompile;
   head.add(portrait);
   const rig = {
     hips,

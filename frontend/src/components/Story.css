@@ -1,0 +1,95 @@
+.street-film {
+  background: #000;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.street-film canvas {
+  height: 88%;
+  margin-top: 6dvh;
+}
+.street-film button {
+  position: absolute;
+  right: max(3vw, env(safe-area-inset-right));
+  top: 7dvh;
+  background: #111a;
+  color: white;
+  border-radius: 6px;
+  padding: 12px 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.street-film p,
+.street-film h2,
+.street-film h1 {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.street-film p {
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  text-align: center;
+  font:
+    600 clamp(17px, 3vmin, 29px) Barlow,
+    sans-serif;
+  background: #050815dd;
+  padding: 0.48em 0.95em;
+  border-radius: 4px;
+}
+.street-film b {
+  color: #ffdb45;
+  margin-right: 0.4em;
+  text-transform: uppercase;
+}
+.street-film h2 {
+  bottom: 13%;
+  left: 6%;
+  font-size: clamp(26px, 5vmin, 64px);
+  color: #fff;
+  text-shadow: 0 4px #142040;
+  border-left: 0.2em solid #ffdc22;
+  padding-left: 0.35em;
+  animation: street-letter 0.32s ease-out;
+}
+.street-film h1 {
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  font:
+    italic 400 min(20vw, 24dvh)/0.98 Anton,
+    sans-serif;
+  color: white;
+  text-shadow: 0 0.045em #a03e1e;
+  animation: street-title 0.25s ease-out;
+}
+.street-film h1 span {
+  color: #ffda24;
+}
+@keyframes street-letter {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+}
+@keyframes street-title {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .street-film * {
+    animation: none !important;
+  }
+}
+.street-film .film-sound {
+  right: auto;
+  left: max(3vw, env(safe-area-inset-left));
+  padding: 10px;
+}

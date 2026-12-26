@@ -123,7 +123,8 @@ export function animate(
   );
   hips.rotation.x = prone * 1.5;
   hips.rotation.y = wave * 0.08 - Math.sign(side) * lateral * 0.32;
-  hips.position.y += lateral * (0.023 * Math.abs(Math.sin(stride)) - 0.065 - spread * 0.06);
+  hips.position.y +=
+    lateral * (0.023 * Math.abs(Math.sin(stride)) - 0.065 - spread * 0.06);
   torso.position.y = 0.01 + Math.sin(t * 3) * 0.012;
   torso.rotation.x =
     (fight
@@ -183,9 +184,17 @@ export function animate(
     );
     const lift = Math.max(0, -s * Math.sign(side) * Math.sin(stride));
     const flex = 0.32 + lift * (0.54 + run * 0.48);
-    leg.rotation.x = mix(leg.rotation.x, -flex * 0.52 - crouch * 1.06 - forward * wave * s * 0.48, lateral);
-    leg.rotation.z = s * (0.052 + crouch * 0.14 + prone * 0.16 +
-      lateral * (0.045 + spread * (0.28 + run * 0.14)));
+    leg.rotation.x = mix(
+      leg.rotation.x,
+      -flex * 0.52 - crouch * 1.06 - forward * wave * s * 0.48,
+      lateral,
+    );
+    leg.rotation.z =
+      s *
+      (0.052 +
+        crouch * 0.14 +
+        prone * 0.16 +
+        lateral * (0.045 + spread * (0.28 + run * 0.14)));
     leg.rotation.y = s * lateral * 0.19;
     knee.rotation.x = mix(
       bend + crouch * 2.02 + impact * 0.98,

@@ -223,15 +223,15 @@ canvas,
 .mobile {
   display: none;
 }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .hint {
     display: none;
   }
   .mobile {
     display: flex;
     position: absolute;
-    bottom: 6%;
-    right: 4%;
+    bottom: max(6%, env(safe-area-inset-bottom));
+    right: max(4%, env(safe-area-inset-right));
     gap: 8px;
   }
   .mobile button,
@@ -254,8 +254,8 @@ canvas,
   }
   .stick {
     position: fixed;
-    left: 6%;
-    bottom: 8%;
+    left: max(6%, env(safe-area-inset-left));
+    bottom: max(8%, env(safe-area-inset-bottom));
     width: 110px;
     height: 110px;
     display: grid;
@@ -279,5 +279,207 @@ canvas,
   }
   .wait h2 {
     font-size: 24px;
+  }
+}
+
+.stats,
+.notice,
+.hint,
+.bearing,
+.count-in,
+.final-shot {
+  pointer-events: none;
+}
+.stats {
+  font-variant-numeric: tabular-nums;
+}
+.bearing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(118px, 32vmin, 210px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 3px #570e07);
+}
+.bearing::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  width: 40%;
+  height: 15%;
+  background: linear-gradient(white 0 15%, #ff432d 25% 70%, #ff673d66);
+  clip-path: polygon(0 93%, 50% 0, 100% 93%, 50% 52%);
+}
+.hurt {
+  animation: damage 0.35s ease-out both;
+}
+.match .hit {
+  animation: confirm 0.28s ease-out;
+}
+.match .notice {
+  top: 35%;
+  font: 18px Anton;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  border-radius: 3px;
+  background: #123433ed;
+  border: 0;
+  border-left: 4px solid #ffcd28;
+  animation: tag-message 0.16s ease-out;
+}
+.count-in {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  font: 12vmin Anton;
+  color: #ffdc28;
+  text-shadow: 0 0.06em #11245d;
+  animation: countdown 1s ease-out both;
+}
+.final-shot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 9dvh;
+  text-align: center;
+  background: linear-gradient(#08143c55, transparent 25% 55%, #080e2ea6);
+  box-shadow:
+    inset 0 4dvh #060b1a,
+    inset 0 -4dvh #060b1a;
+}
+.final-shot div {
+  animation: ribbon 0.4s 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+.final-shot small {
+  display: inline-block;
+  font: clamp(12px, 2.3vmin, 19px) Anton;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: #13342f;
+  padding: 4px 16px;
+}
+.final-shot h2 {
+  font-size: clamp(38px, 9vmin, 96px);
+  color: #ffdc28;
+  transform: skew(-8deg);
+  line-height: 1.16;
+  text-shadow: 0 0.07em #422019;
+}
+.final-shot.out h2 {
+  color: #fff2d1;
+}
+.final-shot.out small {
+  background: #b43423;
+}
+@keyframes damage {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes confirm {
+  from {
+    transform: translate(-50%, -50%) rotate(45deg) scale(2.35);
+    color: white;
+  }
+}
+@keyframes tag-message {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10%);
+  }
+}
+@keyframes countdown {
+  from {
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+}
+@keyframes ribbon {
+  from {
+    transform: translateY(50%) scale(0.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match * {
+    animation: none !important;
+  }
+  .count-in {
+    transform: translate(-50%, -50%);
+  }
+}
+@media (any-pointer: coarse) {
+  .match {
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+  }
+  .mobile button {
+    padding: 0;
+    touch-action: none;
+  }
+  .mobile button:hover {
+    transform: none;
+  }
+  .mobile button:active {
+    background: #ffe365;
+    color: #111839;
+  }
+  .mobile button b {
+    font: 13px Anton;
+    text-transform: uppercase;
+  }
+  .mobile .stick {
+    touch-action: none;
+  }
+  .mobile.sprint .stick {
+    border-color: #ffdf36;
+    box-shadow: 0 0 0 3px #ffdd3255;
+  }
+  .mobile.sprint .stick::before {
+    content: "RUN";
+    position: absolute;
+    bottom: 110%;
+    font: 14px Anton;
+    color: #ffdf36;
+    text-shadow: 0 1px 3px black;
+  }
+  .match .stats {
+    padding: 6px 10px;
+    gap: 5px;
+    left: max(10px, env(safe-area-inset-left));
+    top: 10px;
+  }
+  .match .menu {
+    right: max(10px, env(safe-area-inset-right));
+    top: 10px;
+  }
+  .match .wait {
+    width: min(90%, 370px);
+  }
+  .match .notice {
+    top: 28%;
+    font-size: 15px;
+    padding: 5px 10px;
+  }
+}
+@media (any-pointer: coarse) and (max-width: 460px) {
+  .mobile {
+    display: grid;
+    grid-template-columns: repeat(2, 46px);
+  }
+  .mobile button:first-of-type {
+    bottom: 111%;
+  }
+  .match .stats {
+    font-size: 14px;
   }
 }

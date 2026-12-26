@@ -29,18 +29,18 @@ function Bench({ gun, finish }) {
     });
     sun.shadow.normalBias = 0.002;
     sun.shadow.camera.updateProjectionMatrix();
-    const rim = new T.DirectionalLight(0x89ddff, 1.9);
+    const rim = new T.DirectionalLight(0xffdb91, 1.9);
     rim.position.set(1, 1, -1);
     scene.add(rim);
     const frame = group(scene);
-    const board = part(scene, "#225384", 0, 0, -0.84, 6, 4, 0.06);
+    const board = part(scene, "#256059", 0, 0, -0.84, 6, 4, 0.06);
     board.receiveShadow = true;
     const peg = new T.CylinderGeometry(0.5, 0.5, 1, 10);
     for (let x = -18; x <= 18; x++)
       for (let y = -11; y <= 11; y++) {
         part(
           frame,
-          "#0f304f",
+          "#0b3533",
           x * 0.098,
           y * 0.098,
           -0.808,

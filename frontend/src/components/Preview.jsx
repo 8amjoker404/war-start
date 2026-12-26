@@ -20,19 +20,19 @@ export default function Preview({ look, pose, closeUp }) {
     const headPosition = new T.Vector3();
     const disc = new T.CylinderGeometry(0.5, 0.5, 1, 12);
     for (const [y, r, h, c] of [
-      [-0.21, 2.19, 0.18, "#101956"],
-      [-0.105, 2.21, 0.06, "#54faff"],
-      [-0.051, 2.14, 0.095, "#4267ce"],
-      [0.006, 1.49, 0.037, "#293e9c"],
+      [-0.21, 2.19, 0.18, "#102826"],
+      [-0.105, 2.21, 0.06, "#ffd55b"],
+      [-0.051, 2.14, 0.095, "#296055"],
+      [0.006, 1.49, 0.037, "#19463d"],
     ]) {
       const base = part(scene, c, 0, y, 0, r, h, r, disc);
-      if (c === "#54faff")
+      if (c === "#ffd55b")
         base.material = new T.MeshBasicMaterial({ color: c });
     }
     const shade = new T.Mesh(
       new T.CircleGeometry(0.47, 48),
       new T.MeshBasicMaterial({
-        color: 0x100a40,
+        color: 0x170f05,
         transparent: true,
         opacity: 0.28,
       }),

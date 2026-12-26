@@ -73,7 +73,7 @@ export default function Setup({ look, change, play }) {
         </button>
       </div>
       <div className="customize">
-        <small>OPERATOR SETUP</small>
+        <small>PICK YOUR PLAYER</small>
         <h1>
           CREATE <b>YOUR LOOK</b>
         </h1>
