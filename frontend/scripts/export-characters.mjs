@@ -18,6 +18,10 @@ await copyFile(
 const toy = await readFile("public/guns/wooden_toy_gun.glb");
 await loadToy(toy.buffer.slice(toy.byteOffset, toy.byteOffset + toy.length));
 for (const [skin, name] of names.entries()) {
+  if (name === "Ada") {
+    await copyFile("../ui/glbs/ada_v2_rigged.glb", "public/characters/Ada.glb");
+    continue;
+  }
   const head = await portrait(skin);
   const data = await characterFile({
     skin,

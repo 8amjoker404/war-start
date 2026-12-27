@@ -13,7 +13,9 @@ export function collapse(actor,map,source){
  const forward=new V(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y))
  const slope=Math.atan((map.height(p.x+forward.x,p.z+forward.z)-map.height(p.x-forward.x,p.z-forward.z))*.5)
  const rest=Math.PI/2-slope
- const start=new Map(mesh.skeleton.bones.map(b=>[b,b.rotation.clone()]))
+ const start=new Map()
+ g.traverse(b=>{if(b.isBone)start.set(b,b.rotation.clone())})
+ rig.stopLocomotion?.()
  const weapon=blaster.rotation.x
  mesh.visible=g.visible=true
  if(actor.bar) actor.bar.visible=false
@@ -52,6 +54,7 @@ export function collapse(actor,map,source){
    mesh.material.emissive.setHex(0xff7646)
    mesh.material.emissiveIntensity=.86*(1-step(t,0,.24))
    mesh.material.userData.fade.value=step(t,1.26,1.95)
+   rig.sync?.()
    if(t>=1.96)g.visible=false
  }
 }

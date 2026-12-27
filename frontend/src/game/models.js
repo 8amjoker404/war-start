@@ -2,6 +2,7 @@ import { characterScale } from "./compound.js";
 import { finishToy, tripleStick } from "./toys.js";
 import {
   getPortrait,
+  getAda,
   names,
   complexions,
   shirts,
@@ -11,6 +12,7 @@ import { outfits } from "./career.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { joint, bindBody, animate } from "./rig.js";
 import * as T from "three";
+import { riggedAvatar } from "./rigged-avatar.js";
 const cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(0.5, 16, 12),
   tube = new T.CylinderGeometry(0.5, 0.5, 1, 12);
@@ -249,6 +251,8 @@ export function avatar(
     portrait: provided,
   },
 ) {
+  if (index === 1 && !provided)
+    return riggedAvatar(parent, getAda(), { gun, finish }, wooden);
   const female = index % 2 === 1,
     kit = outfits[outfit] || outfits[0];
   const portrait = provided ?? getPortrait(index);

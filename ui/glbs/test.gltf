@@ -1,0 +1,242 @@
+{
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 24,
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    }
+  ],
+  "asset": {
+    "extras": {
+      "sculta_unit": "m",
+      "sculta_version": "0.5.1",
+      "sculta_yup": true
+    },
+    "generator": "sculta-core 0.5.1",
+    "version": "2.0"
+  },
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 288,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 288,
+      "byteOffset": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 72,
+      "byteOffset": 576,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "test_data.bin",
+      "byteLength": 648
+    }
+  ],
+  "meshes": [
+    {
+      "extras": {
+        "sculta_surfaces": [
+          {
+            "k": "plane",
+            "n": [
+              0,
+              1,
+              0
+            ],
+            "o": [
+              0,
+              0.5,
+              0
+            ],
+            "x": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "k": "plane",
+            "n": [
+              0,
+              -1,
+              0
+            ],
+            "o": [
+              0,
+              -0.5,
+              0
+            ],
+            "x": [
+              0,
+              0,
+              -1
+            ]
+          },
+          {
+            "k": "plane",
+            "n": [
+              0,
+              0,
+              1
+            ],
+            "o": [
+              0,
+              0,
+              0.5
+            ],
+            "x": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "k": "plane",
+            "n": [
+              0,
+              0,
+              -1
+            ],
+            "o": [
+              0,
+              0,
+              -0.5
+            ],
+            "x": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "k": "plane",
+            "n": [
+              -1,
+              0,
+              0
+            ],
+            "o": [
+              -0.5,
+              0,
+              0
+            ],
+            "x": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "k": "plane",
+            "n": [
+              1,
+              0,
+              0
+            ],
+            "o": [
+              0.5,
+              0,
+              0
+            ],
+            "x": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      },
+      "name": "test_box",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 1,
+            "POSITION": 0
+          },
+          "extras": {
+            "quad_tris": [
+              [
+                0,
+                6
+              ]
+            ],
+            "sculta_tri_surfaces": [
+              [
+                2,
+                1
+              ],
+              [
+                2,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                2,
+                4
+              ],
+              [
+                2,
+                5
+              ],
+              [
+                2,
+                6
+              ]
+            ]
+          },
+          "indices": 2,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "test_box"
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ]
+}

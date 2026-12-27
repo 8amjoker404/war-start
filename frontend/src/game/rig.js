@@ -45,9 +45,17 @@ export function bindBody(root) {
     mergeGeometries(buffers),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 }),
   );
-  // Dither in screen space to dissolve the skinned surface without transparent sorting.
-  const fade = (mesh.material.userData.fade = { value: 0 });
-  mesh.material.onBeforeCompile = (shader) => {
+  configureFade(mesh.material);
+  root.add(mesh);
+  mesh.bind(new T.Skeleton(bones));
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+// Share the elimination effect with imported, textured character materials.
+export function configureFade(material) {
+  const fade = (material.userData.fade = { value: 0 });
+  material.onBeforeCompile = (shader) => {
     shader.uniforms.departure = fade;
     shader.fragmentShader =
       "uniform float departure;\n" +
@@ -64,11 +72,6 @@ export function bindBody(root) {
     `,
       );
   };
-  root.add(mesh);
-  mesh.bind(new T.Skeleton(bones));
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  return mesh;
 }
 const mix = T.MathUtils.lerp;
 // CMU 07_01 and 09_01 use different stride lengths. Align the same footfall.
@@ -143,11 +146,13 @@ export function animate(
   const blink = Math.max(0, 1 - Math.abs((t % 3.65) - 1.8) * 11);
   head.rotation.y = 0.098 * Math.sin(t * 1.15) * (1 - speed);
   head.rotation.x += flinch * 0.2;
-  portrait.morphTargetInfluences[0] = Math.min(1, blink + flinch * 0.7);
-  portrait.morphTargetInfluences[1] = Math.min(
-    1,
-    kick + 0.18 * speed * (1 + Math.sin(t * 6)),
-  );
+  if (portrait?.morphTargetInfluences) {
+    portrait.morphTargetInfluences[0] = Math.min(1, blink + flinch * 0.7);
+    portrait.morphTargetInfluences[1] = Math.min(
+      1,
+      kick + 0.18 * speed * (1 + Math.sin(t * 6)),
+    );
+  }
   torso.rotation.x -= kick * 0.09 + flinch * 0.16;
   glow.visible = kick > 0.38;
   blaster.visible = fight || mode === "preview";
@@ -296,4 +301,5 @@ export function showPose(model, pose, t) {
   });
   if (pose === "Jump")
     model.rig.hips.position.y += Math.sin(Math.PI * (t % 1)) * 0.56;
+  model.rig.sync?.();
 }
