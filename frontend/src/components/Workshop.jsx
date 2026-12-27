@@ -4,6 +4,7 @@ import * as T from "three";
 import { stage, wooden, group, part, batch } from "../game/models";
 import { designs, finishes } from "../game/toys";
 import { names } from "../game/characters";
+import { isMobilePortrait } from "../game/landscape.js";
 import "./Workshop.css";
 
 function Bench({ gun, finish }) {
@@ -160,6 +161,7 @@ function Bench({ gun, finish }) {
     cam.fov = 32;
     cam.updateProjectionMatrix();
     renderer.setAnimationLoop((ms) => {
+      if (isMobilePortrait()) return;
       display(selection.current);
       cam.position.set(0, 0.255, Math.max(1.64, 2.68 / cam.aspect));
       cam.lookAt(0, 0, 0);

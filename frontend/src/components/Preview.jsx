@@ -2,6 +2,7 @@ import { useRef, useEffect } from "react";
 import * as T from "three";
 import { showPose } from "../game/rig";
 import { stage, avatar, part } from "../game/models";
+import { isMobilePortrait } from "../game/landscape.js";
 
 export default function Preview({ look, pose, closeUp }) {
   const ref = useRef();
@@ -66,6 +67,7 @@ export default function Preview({ look, pose, closeUp }) {
       }
     };
     renderer.setAnimationLoop((ms) => {
+      if (isMobilePortrait()) return;
       const jumping = current.current === "Jump" || current.current === "Win";
       cam.position.set(
         0,

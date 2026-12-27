@@ -52,13 +52,17 @@ export function riggedAvatar(parent, file, look, wooden) {
   const bindings = [];
   const down = new T.Vector3(0, -1, 0);
   g.updateWorldMatrix(true, true);
+  const inverseRoot = g.getWorldQuaternion(new T.Quaternion()).invert();
   function bind(control, name, child, lower = false) {
     const target = bone(name);
-    const rest = target.getWorldQuaternion(new T.Quaternion());
+    const rest = target
+      .getWorldQuaternion(new T.Quaternion())
+      .premultiply(inverseRoot);
     if (child) {
       const direction = bone(child)
         .getWorldPosition(new T.Vector3())
         .sub(target.getWorldPosition(new T.Vector3()))
+        .applyQuaternion(inverseRoot)
         .normalize();
       // Normalize the imported limb axes to gameplay's downward rest pose.
       rest.premultiply(new T.Quaternion().setFromUnitVectors(direction, down));
@@ -91,7 +95,12 @@ export function riggedAvatar(parent, file, look, wooden) {
   const rotation = new T.Quaternion();
   const parentRotation = new T.Quaternion();
   const rig = {
-    hips, torso, head, limbs, blaster, glow,
+    hips,
+    torso,
+    head,
+    limbs,
+    blaster,
+    glow,
     stopLocomotion() {
       locomotion = false;
     },
@@ -107,21 +116,26 @@ export function riggedAvatar(parent, file, look, wooden) {
       sourceHips.position.x = hipRest.x;
       sourceHips.position.z = hipRest.z;
       if (!locomotion)
-        sourceHips.position.y = hipRest.y + (hips.position.y - 0.93) / body.scale.y;
+        sourceHips.position.y =
+          hipRest.y + (hips.position.y - 0.93) / body.scale.y;
       g.updateWorldMatrix(true, true);
     },
   };
   function pose(t, mode, speed = 0, motion) {
     animate(rig, t, mode, speed, motion);
-    locomotion = speed > 0.05 && !(motion?.crouch > 0.05) &&
-      !(motion?.prone > 0.05) && !(motion?.jump >= 0) &&
-      !(Math.abs(motion?.side ?? 0) > 0.1) && (motion?.forward ?? 1) > 0;
+    locomotion =
+      speed > 0.05 &&
+      !(motion?.crouch > 0.05) &&
+      !(motion?.prone > 0.05) &&
+      !(motion?.jump >= 0) &&
+      !(Math.abs(motion?.side ?? 0) > 0.1) &&
+      (motion?.forward ?? 1) > 0;
     if (locomotion) {
       const run = T.MathUtils.smoothstep(motion?.speed ?? speed * 6, 2.7, 6.5);
       const phase = (motion?.stride ?? t * 9) / (Math.PI * 2);
       for (const [i, action] of actions.entries()) {
-        action.setEffectiveWeight((i === 0 ? 1 - run : run));
-        action.time = ((phase % 1 + 1) % 1) * action.getClip().duration;
+        action.setEffectiveWeight(i === 0 ? 1 - run : run);
+        action.time = (((phase % 1) + 1) % 1) * action.getClip().duration;
       }
       mixer.update(0);
     }

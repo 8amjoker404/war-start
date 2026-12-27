@@ -27,6 +27,7 @@ import Setup from "./components/Setup";
 import Workshop from "./components/Workshop";
 import { names } from "./game/characters";
 import { designs, finishes } from "./game/toys";
+import { requestLandscape } from "./game/landscape.js";
 function Match({ look, finish, menu, help }) {
   const canvas = useRef(),
     controls = useRef();
@@ -207,6 +208,8 @@ export default function App() {
     localStorage.warLook = JSON.stringify(value);
   }
   function play() {
+    if (window.matchMedia("(any-pointer: coarse)").matches)
+      void requestLandscape();
     unlock();
     next((n) => n + 1);
     const showStory =
@@ -290,8 +293,8 @@ export default function App() {
                   className="icon"
                   onClick={() =>
                     full
-                      ? document.exitFullscreen()
-                      : document.documentElement.requestFullscreen()
+                      ? document.exitFullscreen().catch(() => {})
+                      : requestLandscape()
                   }
                   aria-label="Fullscreen"
                 >

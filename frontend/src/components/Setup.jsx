@@ -88,47 +88,50 @@ export default function Setup({ look, change, play }) {
             </button>
           ))}
         </div>
-        {Object.entries(styles).map(([key, colors]) => (
-          <div className="customRow" key={key}>
-            <button
-              aria-label={"Previous " + key}
-              onClick={() => cycle(key, -1)}
-            >
-              <ChevronLeft />
-            </button>
-            <i
-              style={{
-                background: look.outfit
-                  ? outfits[look.outfit][key === "body" ? "base" : "legs"]
-                  : !look[key]
-                    ? (key === "body" ? shirts : shorts)[look.skin]
-                    : colors[look[key]],
-              }}
-            />
-            {key === "body" ? "Shirt" : "Shorts"}
-            <button aria-label={"Next " + key} onClick={() => cycle(key, 1)}>
-              <ChevronRight />
-            </button>
-          </div>
-        ))}
+        {look.skin === 1 && <p>Ada’s original outfit</p>}
+        {look.skin !== 1 &&
+          Object.entries(styles).map(([key, colors]) => (
+            <div className="customRow" key={key}>
+              <button
+                aria-label={"Previous " + key}
+                onClick={() => cycle(key, -1)}
+              >
+                <ChevronLeft />
+              </button>
+              <i
+                style={{
+                  background: look.outfit
+                    ? outfits[look.outfit][key === "body" ? "base" : "legs"]
+                    : !look[key]
+                      ? (key === "body" ? shirts : shorts)[look.skin]
+                      : colors[look[key]],
+                }}
+              />
+              {key === "body" ? "Shirt" : "Shorts"}
+              <button aria-label={"Next " + key} onClick={() => cycle(key, 1)}>
+                <ChevronRight />
+              </button>
+            </div>
+          ))}
       </div>
       <div className="kits">
         <div>
           Level {rank} <span>{xp % 100} / 100 XP</span>
         </div>
         <progress max="100" value={xp % 100} />
-        {outfits.map((kit, i) => (
-          <button
-            key={kit.name}
-            disabled={rank < kit.level}
-            aria-pressed={i === look.outfit}
-            onClick={() => change({ ...look, outfit: i, body: 0, legs: 0 })}
-          >
-            <i style={{ background: kit.trim || "#ff5935" }} />
-            {kit.name}
-            {rank < kit.level && <span>Lv {kit.level}</span>}
-          </button>
-        ))}
+        {look.skin !== 1 &&
+          outfits.map((kit, i) => (
+            <button
+              key={kit.name}
+              disabled={rank < kit.level}
+              aria-pressed={i === look.outfit}
+              onClick={() => change({ ...look, outfit: i, body: 0, legs: 0 })}
+            >
+              <i style={{ background: kit.trim || "#ff5935" }} />
+              {kit.name}
+              {rank < kit.level && <span>Lv {kit.level}</span>}
+            </button>
+          ))}
       </div>
       <div className="ready">
         <button onClick={play}>

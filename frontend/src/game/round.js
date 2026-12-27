@@ -8,6 +8,7 @@ import { avatar, stage, wooden, part } from "./models.js";
 import { Motion, direction } from "./motion.js";
 import { eye, height, vault, obstruction } from "./compound.js";
 import { build } from "./site.js";
+import { createActiveClock, isMobilePortrait } from "./landscape.js";
 
 let audio, buffers, footsteps, loadingSteps;
 function stepSound(player, listener, yaw, foot, speed, landing) {
@@ -129,6 +130,7 @@ async function pow(distance, pan) {
   }
 }
 export function startRound(canvas, controls, look, update, finish) {
+  const gameTime = createActiveClock(isMobilePortrait);
   const { skin } = look;
   const view = stage(canvas),
     { scene, cam, renderer } = view;
@@ -183,19 +185,23 @@ export function startRound(canvas, controls, look, update, finish) {
     hurt = 0,
     msg = "",
     until = 0,
-    last = performance.now(),
+    last = gameTime(),
     hud = "";
   const human = player(0, skin);
   Object.assign(human.p, { x: -11, z: -2.05, yaw: 0, look });
   const room = {
     seats: new Map([[0, human]]),
     live: false,
-    start: performance.now() + 30000,
+    start: gameTime() + 30000,
   };
   let intro = !reduced;
   const timer = setInterval(() => {
     if (closed) return;
-    const now = performance.now();
+    const now = gameTime();
+    if (isMobilePortrait()) {
+      reset();
+      return;
+    }
     if (!room.live && now >= room.start) {
       room.live = true;
       Object.assign(human, player(0, skin), { climb: null });
@@ -256,7 +262,8 @@ export function startRound(canvas, controls, look, update, finish) {
     pitch = T.MathUtils.clamp(pitch - y * 0.0032, -1.35, 1.35);
   }
   on(window, "keydown", (e) => {
-    if (closed || controls.querySelector(".cover")) return;
+    if (closed || isMobilePortrait() || controls.querySelector(".cover"))
+      return;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (e.repeat) return;
     intro = false;
@@ -381,7 +388,7 @@ export function startRound(canvas, controls, look, update, finish) {
         dist = Math.hypot(dx, dz);
       pow(dist, (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / Math.max(1, dist));
       models.get(q.id).kick = 1;
-      const now = performance.now();
+      const now = gameTime();
       if (event.to == null) continue;
       const victim = state.players.find((actor) => actor.id === event.to);
       const model = models.get(event.to);
@@ -416,15 +423,19 @@ export function startRound(canvas, controls, look, update, finish) {
       closed = true;
       reset();
       const won = p.rank === 1;
-      const now = performance.now();
+      const now = gameTime();
       ending = { now, won, shot: finalShot(models.get(p.id), won, reduced) };
       if (won && !reduced) fx.emit({ ...p, y: 1.45 }, now, "win");
     }
   }
   renderer.setAnimationLoop(() => {
+    const now = gameTime();
+    if (isMobilePortrait()) {
+      last = now;
+      return;
+    }
     if (!me) return;
-    const now = performance.now(),
-      dt = Math.min(0.08, (now - last) / 1000),
+    const dt = Math.min(0.08, (now - last) / 1000),
       blend = 1 - Math.exp(-dt * 17);
     last = now;
     const mine = models.get(me.id);

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { isMobilePortrait } from "./landscape.js";
 import { stage, part, group, avatar, batch } from "./models.js";
 import { street } from "./street.js";
 import { bursts } from "./highlights.js";
@@ -152,7 +153,7 @@ export function playStory(canvas, look, epilogue, audio, caption, done) {
   const stopAudio = audio();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
-    if (document.hidden) {
+    if (document.hidden || isMobilePortrait()) {
       last = now;
       return;
     }
@@ -269,7 +270,7 @@ export function playStory(canvas, look, epilogue, audio, caption, done) {
       }
       brush.visible = sweep;
       if (sweep) {
-        if (i === 0 && t >= 88)
+        if (i === 0 && t >= 88 && rig.portrait?.morphTargetInfluences)
           rig.portrait.morphTargetInfluences[1] =
             Math.abs(Math.sin(t * 10)) * 0.7;
         const swing = Math.sin(t * 5 + i * 1.42);
@@ -290,6 +291,7 @@ export function playStory(canvas, look, epilogue, audio, caption, done) {
             "dust",
           );
       }
+      rig.sync?.();
     }
     crown.visible = t >= 63 && t < 69;
     crown.position.copy(kids[0].g.position);

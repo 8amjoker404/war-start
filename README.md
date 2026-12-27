@@ -22,7 +22,7 @@ Open [Tobi](frontend/public/characters/Tobi.glb), [Ada](frontend/public/characte
 
 ![Kewe and Fegiro](kewe-fegiro.png)
 
-The default characters use the head geometry and baked colors from the four supplied cartoon models in `ui/glbs`. The source meshes have static poses. The game attaches their adapted faces to its animated skeletons and uses morph targets for blinking and mouth movement. Tobi wears a number 11 shirt, and Ada has twin puffs. Kewe wears a green cap and denim overalls. Fegiro wears a purple hoodie and long braids. All four are available in the wardrobe and as bots. Each side of Ada’s patterned shorts is bound to the corresponding thigh so the fabric moves with her stride.
+Ada uses the complete textured model and skeleton from `ui/glbs/ada_v2_rigged.glb`, served as `frontend/public/characters/Ada.glb`. Her supplied Walking and Running clips drive forward locomotion, while the gameplay rig controls aiming, other stances, jumps and elimination. She keeps her original outfit. The other three characters use adapted heads and baked colors from the supplied cartoon models in `ui/glbs`, with procedural bodies and morph targets for blinking and mouth movement. All four are available in the wardrobe and as bots.
 
 | Source | What to change |
 | --- | --- |
@@ -32,13 +32,14 @@ The default characters use the head geometry and baked colors from the four supp
 | [toys.js](frontend/src/game/toys.js) | Imported wooden toy, grip alignment and bindings |
 | [models.js](frontend/src/game/models.js) | Face, hair, garments, joint placement and wooden toy |
 | [rig.js](frontend/src/game/rig.js) | Bone binding, walking and running, hand placement, animation previews |
+| [rigged-avatar.js](frontend/src/game/rigged-avatar.js) | Ada’s imported skeleton, native locomotion clips and gameplay pose mapping |
 | [capture.json](frontend/src/game/capture.json) | Existing walk, run and jump samples |
 | [Preview.jsx](frontend/src/components/Preview.jsx) | Platform, character lighting and rotation |
 | [export.js](frontend/src/game/export.js) | Sampling the ten actions into glTF animation tracks |
 | [simulation.js](frontend/src/game/simulation.js) | Bot decisions, movement and tagging |
 | [site.js](frontend/src/game/site.js) and [surroundings.js](frontend/src/game/surroundings.js) | Materials, buildings, plants and skyline |
 
-To rebuild the four character GLBs and copy the wooden toy from `ui/glbs`, run `node scripts/export-characters.mjs` in `frontend`. Each clip lasts two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
+To rebuild the character GLBs and copy the wooden toy from `ui/glbs`, run `node scripts/export-characters.mjs` in `frontend`. This copies Ada’s supplied rigged GLB directly and rebuilds the other three characters. Generated clips last two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
 
 ## Play
 
@@ -52,6 +53,8 @@ To rebuild the four character GLBs and copy the wooden toy from `ui/glbs`, run `
 | Release pointer | Escape |
 
 On touch, use landscape, drag the left stick further to run, swipe to look, and use the right-side buttons. The match continues while the menu is open.
+
+Phones and tablets show a rotate screen in portrait, including while assets load. Rotating back to portrait pauses the local match and story without resetting progress. Supported browsers can enter fullscreen and request a landscape lock with **Go landscape** or **Play now**; other browsers keep the physical-rotation prompt. The installed web app also requests landscape orientation.
 
 ## Branding and sharing
 

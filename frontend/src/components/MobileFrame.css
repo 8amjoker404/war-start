@@ -1,0 +1,292 @@
+.game-viewport,
+.game-content {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.game-content[inert] {
+  visibility: hidden;
+}
+.rotate-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow: auto;
+  padding: max(28px, env(safe-area-inset-top))
+    max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #21564b,
+    #123433 55%,
+    #0a2425
+  );
+  color: #fff6dd;
+  text-align: center;
+}
+.rotate-brand {
+  font:
+    italic 900 24px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin-bottom: auto;
+}
+.rotate-brand span {
+  display: block;
+  margin-top: 6px;
+  font:
+    700 10px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.2em;
+  color: #aecac0;
+}
+.rotate-device {
+  position: relative;
+  margin: 24px 0 8px;
+  color: #ffdf37;
+}
+.rotate-device > svg:first-child {
+  width: 86px;
+  height: 86px;
+  transform: rotate(90deg);
+}
+.rotate-device .rotate-arrow {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  width: 32px;
+  height: 32px;
+}
+.rotate-eyebrow {
+  font:
+    700 12px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: #aecac0;
+}
+.rotate-screen h1 {
+  font:
+    italic 900 clamp(42px, 12vw, 64px)/0.98 "Barlow Condensed",
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+  outline: none;
+}
+.rotate-screen h1 span {
+  color: #ffdf37;
+}
+.rotate-screen p {
+  margin: 0;
+  font:
+    500 16px/1.5 Barlow,
+    sans-serif;
+  max-width: 30ch;
+}
+.rotate-screen .rotate-button {
+  min-height: 52px;
+  padding: 0 28px;
+  gap: 10px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: #ffdf37;
+  color: #123433;
+  font:
+    800 18px "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.rotate-button:disabled {
+  opacity: 0.7;
+}
+.rotate-screen .rotate-tip {
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 13px;
+  color: #aecac0;
+}
+.loading-screen {
+  height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  color: #fff6dd;
+  background: radial-gradient(#cf5526, #591d18);
+}
+.loading-screen strong {
+  font:
+    italic 900 48px "Barlow Condensed",
+    sans-serif;
+}
+.loading-screen progress {
+  width: min(70vw, 320px);
+  accent-color: #ffdf37;
+}
+@media (any-pointer: coarse) and (orientation: landscape) {
+  body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .studio header {
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+  }
+  .studio nav {
+    gap: 8px;
+  }
+  .studio .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .studio .city {
+    display: none;
+  }
+  .studio button:hover {
+    transform: none;
+  }
+  .setup,
+  .workshop {
+    font-size: 14px;
+  }
+  .setup .preview {
+    left: 28%;
+    width: 47%;
+  }
+  .setup .customize,
+  .workshop .customize {
+    left: calc(16px + env(safe-area-inset-left));
+    top: 66px;
+    width: 26%;
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom));
+    transform: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 6px;
+  }
+  .customize small {
+    display: none;
+  }
+  .customize h1,
+  .workshop h1 {
+    font-size: clamp(26px, 7dvh, 42px);
+    margin: 0 0 12px;
+  }
+  .sex button,
+  .customRow,
+  .kits button,
+  .designs button {
+    min-height: 44px;
+    height: 44px;
+  }
+  .sex,
+  .customRow {
+    margin-top: 8px;
+  }
+  .setup .kits {
+    top: 66px;
+    right: calc(16px + env(safe-area-inset-right));
+    width: 24%;
+    max-height: calc(100dvh - 244px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 5px;
+    font-size: 13px;
+  }
+  .setup .inspect,
+  .setup .portraitZoom,
+  .studio .ready {
+    right: calc(16px + env(safe-area-inset-right));
+    width: 24%;
+    top: auto;
+    height: 44px;
+  }
+  .setup .inspect {
+    bottom: calc(126px + env(safe-area-inset-bottom));
+    font-size: 13px;
+  }
+  .setup .portraitZoom {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .studio .ready {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .ready button {
+    min-height: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+  .workshop .customize {
+    width: 29%;
+    max-height: calc(100dvh - 134px - env(safe-area-inset-bottom));
+  }
+  .designs {
+    gap: 8px;
+  }
+  .binding {
+    margin: 12px 0 8px;
+  }
+  .swatches {
+    gap: 8px;
+    padding: 4px;
+    flex-wrap: wrap;
+  }
+  .swatches button {
+    width: 44px;
+    flex-shrink: 0;
+  }
+  .workshop .display {
+    top: 66px;
+    right: calc(16px + env(safe-area-inset-right));
+    width: 59%;
+    height: calc(100dvh - 144px - env(safe-area-inset-bottom));
+  }
+  .workshop .back {
+    left: calc(16px + env(safe-area-inset-left));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    padding: 8px 16px;
+  }
+  .workshop p {
+    left: 38%;
+    width: 30%;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  .modal article {
+    max-height: calc(
+      100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  .match .stats,
+  .match .menu {
+    top: calc(10px + env(safe-area-inset-top));
+  }
+  .match .stats {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+  .match .menu {
+    right: calc(12px + env(safe-area-inset-right));
+  }
+  .mobile {
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .mobile .stick {
+    left: calc(24px + env(safe-area-inset-left));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    width: clamp(90px, 27dvh, 110px);
+    height: clamp(90px, 27dvh, 110px);
+  }
+  .mobile button:first-of-type {
+    right: 0;
+    bottom: calc(100% + 16px);
+  }
+}

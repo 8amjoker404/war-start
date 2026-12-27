@@ -124,6 +124,7 @@ export function finalShot(model, won, reduced) {
       g.rotation.y = start + turn * smoothstep(t, 0, 0.48);
       model.pose(t, "Win");
       model.rig.torso.rotation.z = Math.sin(t * 6) * 0.085;
+      model.rig.sync?.();
     }
     target.y = scale * (won ? 1.22 : lerp(1.15, 0.38, smoothstep(t, 0.25, 1)));
     const orbit = angle + (progress - 0.5) * 0.38;
