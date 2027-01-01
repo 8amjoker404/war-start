@@ -128,6 +128,8 @@ export function player(id, skin, bot = false) {
       vaulting: false,
     },
     input: {},
+    vx: 0,
+    vz: 0,
     vy: 0,
     cool: 0,
   };
@@ -153,6 +155,7 @@ export function move(a, i) {
   }
   i.jump = false;
   if (a.climb) {
+    a.vx = a.vz = 0;
     const v = a.climb,
       t = (v.t = Math.min(1, v.t + step / 0.68)),
       f = Math.max(0, Math.min(1, (t - 0.19) / 0.62));
@@ -163,10 +166,20 @@ export function move(a, i) {
     if (t === 1) a.climb = null;
     return;
   }
-  const dx = (x * c - z * s) * speed * step,
-    dz = (x * s + z * c) * speed * step;
+  const approach = (current, desired) => {
+    if (p.bot) return desired;
+    const delta = desired - current;
+    const amount = step * (current * delta < 0 ? 64 : 38);
+    return current + Math.max(-amount, Math.min(amount, delta));
+  };
+  a.vx = approach(a.vx, (x * c - z * s) * speed);
+  a.vz = approach(a.vz, (x * s + z * c) * speed);
+  const dx = a.vx * step,
+    dz = a.vz * step;
   if (!blocked(p.x + dx, p.z)) p.x += dx;
+  else a.vx = 0;
   if (!blocked(p.x, p.z + dz)) p.z += dz;
+  else a.vz = 0;
   a.vy -= 14 * step;
   p.y = Math.max(0, p.y + a.vy * step);
   if (!p.y) a.vy = 0;
@@ -192,7 +205,7 @@ export function advance(r, now) {
     if (r.live && firing && !p.vaulting && now >= a.cool) {
       a.cool = now + 425;
       p.shots++;
-      const hit = target(p, players);
+      const hit = target(p, players, a.sight);
       if (hit && !--hit.hp) {
         p.tags++;
         hit.rank = alive().length + 1;

@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-Open the printed URL. Choose your look, drag to rotate the model and choose an animation from the dropdown. **GLB** downloads the selected outfit with its rig and animations. **Workshop** opens the 3D workbench. Choose Twin Stick or the supplied Triple Stick, drag to rotate, and pick your binding color. Both designs have the same tagging rules. The browser remembers your choices. **Play now** starts a 30-second playable warm-up. At zero everyone moves to a separate spawn. Three tags put you out. The last player standing wins.
+Open the printed URL. **Start** uses your saved player and toy. **Loadout** opens the **Character** and **Toy guns** tabs. Select an outfit, rotate the model, preview animations or download the selected rig as a **GLB**. Choose Twin Stick or Triple Stick and a binding color. Both designs have the same tagging rules. **Done** returns home. The browser remembers your selections. Each round has a 30-second playable warm-up. At zero everyone moves to a separate spawn. Three tags put you out. The last player standing wins.
 
 ## Character workshop
 
@@ -50,14 +50,18 @@ To rebuild the character GLBs and copy the wooden toy from `ui/glbs`, run `node 
 | Crouch or lie down | C or Z, press again to stand |
 | Jump or vault | Space while standing, facing a nearby opening to vault |
 | Change camera | V |
+| Focus aim | Hold right mouse after capturing the pointer |
+| Switch shoulder | Q in third person |
 | Release pointer | Escape |
 
-On touch, use landscape, drag the left stick further to run, swipe to look, and use the right-side buttons. The match continues while the menu is open.
+On touch, use landscape, drag the left stick further to run, swipe to look, and use the right-side buttons. Tap the crosshair to toggle focus and L/R to switch shoulders. Drag POW to look while firing. The match continues while the menu is open.
+
+Open How to play or the match menu to adjust mouse speed, touch speed, focused aim speed and vertical field of view. Show performance displays rolling frame rate, mean frame time and draw calls. Settings are saved locally.
 
 Phones and tablets show a rotate screen in portrait, including while assets load. Rotating back to portrait pauses the local match and story without resetting progress. Supported browsers can enter fullscreen and request a landscape lock with **Go landscape** or **Play now**; other browsers keep the physical-rotation prompt. The installed web app also requests landscape orientation.
 
 ## Branding and sharing
 
-The loading screen uses `frontend/public/banner.png` (1500 × 500). Link previews use `frontend/public/social-banner.png` (1200 × 630). To regenerate both banners and all icon sizes from the game characters, run `node scripts/branding.mjs` in `frontend` with Chrome installed.
+Home shows a WebP preview while the selected character loads, then plays the idle pose. Drag to rotate. Reduced motion keeps the still preview. To regenerate them with Vite running, run `node scripts/lineup.mjs` from `frontend`. Set `VITE_URL` if the server is on a different port. Link previews use `frontend/public/social-banner.png` (1200 × 630). To regenerate both banners and all icon sizes from the game characters, run `node scripts/branding.mjs` in `frontend` with Chrome installed.
 
 For a custom domain, set `VITE_SITE_URL` to the production HTTPS origin before building. Vercel supplies `VERCEL_PROJECT_PRODUCTION_URL` automatically when system variables are exposed. The build uses this origin for canonical and social URLs, structured data and the sitemap. Without a configured host, links are root-relative and the build omits the sitemap.

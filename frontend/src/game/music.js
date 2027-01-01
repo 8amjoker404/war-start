@@ -32,7 +32,8 @@ function adjust(level) {
 
 export function useMusic(screen, sound) {
   const movie = screen === "story" || screen === "replay" || !!screen.epilogue;
-  const menu = screen === "home" || screen === "workshop";
+  const menu =
+    screen === "home" || screen === "workshop" || screen === "player";
   const level = !sound ? 0 : movie ? 0.095 : menu ? 0.35 : 0;
   useEffect(() => {
     const sync = () => adjust(document.hidden ? 0 : level);
@@ -47,7 +48,7 @@ export function useMusic(screen, sound) {
       window.addEventListener("click", activate, options);
       document.addEventListener("visibilitychange", sync, options);
     }
-    sync();
+    if (track || !level || navigator.userActivation?.hasBeenActive) sync();
     return () => events.abort();
   }, [level]);
   useEffect(() => () => adjust(0), []);

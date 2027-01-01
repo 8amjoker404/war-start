@@ -1,3 +1,4 @@
+import { ChaseCamera, preferences, sensitivity } from "./gameFeel.js";
 import { soundContext } from "./music.js";
 import { complexions } from "./characters.js";
 import { advance, player } from "./simulation.js";
@@ -142,7 +143,16 @@ export function startRound(canvas, controls, look, update, finish) {
     lastHit = 0,
     lastHurt = 0,
     attacker;
-  cam.fov = 75;
+  let settings = preferences(),
+    focus = false,
+    shoulder = 1,
+    sight,
+    lastShot = 0;
+  const chase = new ChaseCamera();
+  const frames = [];
+  let metrics = "",
+    sampleAt = 0;
+  cam.fov = settings.fov;
   cam.updateProjectionMatrix();
   scene.add(cam);
   const toy = wooden(cam, look);
@@ -204,6 +214,9 @@ export function startRound(canvas, controls, look, update, finish) {
     }
     if (!room.live && now >= room.start) {
       room.live = true;
+      sight = undefined;
+      chase.distance = 3.7;
+      reset();
       Object.assign(human, player(0, skin), { climb: null });
       human.p.look = look;
       yaw = human.p.yaw;
@@ -220,8 +233,11 @@ export function startRound(canvas, controls, look, update, finish) {
         room.seats.set(i, bot);
       }
     }
+    const movement = direction(keys, axis);
+    human.sight = sight;
     human.input = {
-      ...direction(keys, axis),
+      ...movement,
+      sprint: movement.sprint && !focus,
       yaw,
       pitch,
       pose,
@@ -242,6 +258,7 @@ export function startRound(canvas, controls, look, update, finish) {
     for (const f of touch.values())
       if (f.key === "stick") f.target.firstChild.style.transform = "";
     keys.clear();
+    focus = false;
     human.trigger = false;
     jump = false;
     fire = false;
@@ -256,10 +273,13 @@ export function startRound(canvas, controls, look, update, finish) {
     if (key === "KeyC") pose = pose === 1 ? 0 : 1;
     if (key === "KeyZ") pose = pose === 2 ? 0 : 2;
     if (key === "KeyV") third = !third;
+    if (key === "KeyQ" && third) shoulder *= -1;
+    if (key === "focus") focus = !focus;
   }
-  function turnCamera(x, y) {
-    yaw += x * 0.0032;
-    pitch = T.MathUtils.clamp(pitch - y * 0.0032, -1.35, 1.35);
+  function turnCamera(x, y, finger = false) {
+    const gain = sensitivity(settings, finger, chase.zoom);
+    yaw += x * gain;
+    pitch = T.MathUtils.clamp(pitch - y * gain, -1.35, 1.35);
   }
   on(window, "keydown", (e) => {
     if (closed || isMobilePortrait() || controls.querySelector(".cover"))
@@ -271,6 +291,23 @@ export function startRound(canvas, controls, look, update, finish) {
     action(e.code);
   });
   on(window, "keyup", (e) => keys.delete(e.code));
+  on(window, "war-feel", () => {
+    settings = preferences();
+  });
+  on(canvas, "contextmenu", (e) => e.preventDefault());
+  // Mouse buttons can overlap. Pointerup alone only reports the last release.
+  on(document, "mousedown", (e) => {
+    if (document.pointerLockElement !== canvas) return;
+    if (e.button === 2) focus = true;
+    if (e.button === 0) {
+      fire = true;
+      human.trigger = live;
+    }
+  });
+  on(window, "mouseup", (e) => {
+    if (e.button === 2) focus = false;
+    if (e.button === 0) fire = false;
+  });
   on(window, "blur", reset);
   on(document, "pointerlockchange", reset);
   on(controls, "pointerdown", (e) => {
@@ -280,14 +317,8 @@ export function startRound(canvas, controls, look, update, finish) {
     const key = button?.dataset.key;
     if (!key && e.target !== canvas) return;
     if (!key && e.pointerType === "mouse") {
-      if (document.pointerLockElement !== canvas) {
+      if (document.pointerLockElement !== canvas)
         canvas.requestPointerLock?.()?.catch(() => {});
-        return;
-      }
-      if (e.button === 0) {
-        fire = true;
-        human.trigger = live;
-      }
       return;
     }
     const target = button || canvas;
@@ -323,7 +354,7 @@ export function startRound(canvas, controls, look, update, finish) {
       f.target.firstChild.style.transform =
         "translate(" + axis.x * 34 + "px," + axis.z * 34 + "px)";
     } else if (!f.key || f.key === "fire") {
-      turnCamera(x * 1.6, z * 1.6);
+      turnCamera(x, z, true);
       f.x = e.clientX;
       f.y = e.clientY;
     }
@@ -388,6 +419,7 @@ export function startRound(canvas, controls, look, update, finish) {
         dist = Math.hypot(dx, dz);
       pow(dist, (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / Math.max(1, dist));
       models.get(q.id).kick = 1;
+      if (q === p) lastShot = gameTime();
       const now = gameTime();
       if (event.to == null) continue;
       const victim = state.players.find((actor) => actor.id === event.to);
@@ -443,53 +475,52 @@ export function startRound(canvas, controls, look, update, finish) {
     cam.rotation.set(pitch, -yaw, 0, "YXZ");
     cam.getWorldDirection(dir);
     const origin = eye(me);
-    cam.position.copy(origin);
-    const back = dir.clone().negate();
-    const length = third
-      ? Math.min(
-          3.05,
-          obstruction(origin, back) - 0.23,
-          (origin.y - 0.16) / Math.max(0.01, dir.y),
-        )
-      : 0;
-    const external = length > 1;
-    if (external) {
-      cam.position.addScaledVector(back, length);
-      // Keep the aiming line clear over the right shoulder.
-      const offset = new T.Vector3(
-        Math.cos(yaw),
-        0.32,
-        Math.sin(yaw),
-      ).normalize();
-      const shift = Math.min(
-        0.78,
-        Math.max(0, obstruction(cam.position, offset) - 0.18),
-      );
-      cam.position.addScaledVector(offset, shift);
-      const aimPoint = new T.Vector3()
-        .copy(origin)
-        .addScaledVector(dir, Math.min(18, obstruction(origin, dir)));
-      cam.lookAt(aimPoint);
-    }
+    const sprint =
+      !!human.input.sprint &&
+      !pose &&
+      !focus &&
+      Math.hypot(human.vx, human.vz) > 4;
+    const external = chase.update(
+      cam,
+      origin,
+      dir,
+      { third, shoulder, focus, sprint, reduced, fov: settings.fov },
+      dt,
+    );
     if (intro) {
       const elapsed = (now - room.start + 30000) / 1000;
       if (elapsed < 2.35) flyIn(cam, origin, elapsed);
       else intro = false;
     }
-    toy.visible = !external && live && !ending;
+    toy.visible = !external && !intro && !ending;
     if (!ending && !reduced && now < hurt) {
       const impact = (hurt - now) / 350;
       cam.rotateZ(Math.sin(impact * 12) * 0.036 * impact);
       cam.rotateX(0.035 * impact * impact);
     }
+    // Keep the simulation on the same ray as the displayed reticle, including impact rotations.
+    sight = {
+      origin: cam.position.clone(),
+      direction: cam.getWorldDirection(dir),
+    };
+    const zoom = chase.zoom,
+      kick = reduced ? 0 : mine.kick;
+    const sway = reduced
+      ? 0
+      : Math.min(1, mine.motion.speed / 3) *
+        (1 - zoom) *
+        (0.01 + 0.009 * chase.run);
     toy.position.set(
-      0.225,
+      0.225 - 0.22 * zoom + sway * Math.cos(mine.motion.stride),
       -0.235 +
-        0.012 * Math.sin(mine.motion.stride) * Math.min(1, mine.motion.speed) -
-        mine.kick * 0.012,
-      -0.42 + mine.kick * 0.07,
+        0.075 * zoom +
+        sway * Math.sin(2 * mine.motion.stride) -
+        kick * 0.012 -
+        0.035 * chase.run,
+      -0.42 + 0.045 * zoom + kick * 0.065,
     );
-    toy.rotation.x = -0.105 - mine.kick * 0.18;
+    toy.rotation.y = Math.PI - 0.22 + 0.19 * zoom;
+    toy.rotation.x = -0.105 + 0.085 * zoom - kick * 0.18 - 0.09 * chase.run;
     for (const m of models.values()) m.g.visible = false;
     for (const q of state.players) {
       const m = models.get(q.id),
@@ -569,6 +600,21 @@ export function startRound(canvas, controls, look, update, finish) {
         return;
       }
     }
+    if (settings.metrics) {
+      frames.push(now);
+      if (now - sampleAt >= 1000 && frames.length >= 2) {
+        const ms = (now - frames[0]) / (frames.length - 1);
+        metrics =
+          Math.round(1000 / ms) +
+          " FPS · " +
+          ms.toFixed(1) +
+          " ms · " +
+          renderer.info.render.calls +
+          " calls";
+        frames.length = 0;
+        sampleAt = now;
+      }
+    } else frames.length = 0;
     const next = {
       ending: ending && (ending.won ? "win" : "out"),
       attacker,
@@ -576,7 +622,12 @@ export function startRound(canvas, controls, look, update, finish) {
       lastHit,
       lastHurt,
       tags: me.tags,
-      sprint: !!axis?.sprint && !pose,
+      sprint,
+      focus,
+      third,
+      shoulder,
+      lastShot,
+      metrics: settings.metrics ? metrics : "",
       hp: me.hp,
       count: state.players.filter((q) => q.hp).length,
       wait: state.wait,

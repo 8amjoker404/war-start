@@ -93,7 +93,7 @@ export default function Match({ look, paused, pause, finish }) {
           <button onClick={() => location.reload()}>Retry</button>
         </article>
       ) : loading ? (
-        <Loader status={loading} />
+        <Loader />
       ) : (
         <>
           <div className="stats">

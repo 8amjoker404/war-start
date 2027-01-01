@@ -1,13 +1,13 @@
-import { useEffect, useRef } from "react";
-import { ArrowLeft, Check, Play } from "lucide-react";
+import Loader from "./Loader";
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import * as T from "three";
 import { stage, wooden, group, part, batch } from "../game/models";
 import { designs, finishes } from "../game/toys";
 import { names } from "../game/characters";
 import { isMobilePortrait } from "../game/landscape.js";
-import "./Workshop.css";
 
-function Bench({ gun, finish }) {
+function Bench({ gun, finish, setReady }) {
   const canvas = useRef();
   const selection = useRef();
   useEffect(() => {
@@ -160,6 +160,7 @@ function Bench({ gun, finish }) {
     };
     cam.fov = 32;
     cam.updateProjectionMatrix();
+    let first = true;
     renderer.setAnimationLoop((ms) => {
       if (isMobilePortrait()) return;
       display(selection.current);
@@ -172,12 +173,16 @@ function Bench({ gun, finish }) {
         "YXZ",
       );
       renderer.render(scene, cam);
+      if (first) {
+        first = false;
+        setReady(true);
+      }
     });
     return () => {
       el.onpointerdown = el.onpointermove = el.onkeydown = null;
       dispose();
     };
-  }, []);
+  }, [setReady]);
   return (
     <canvas
       ref={canvas}
@@ -186,12 +191,14 @@ function Bench({ gun, finish }) {
     />
   );
 }
-export default function Workshop({ look, change, back, play }) {
+export default function Workshop({ look, change, play }) {
+  const [ready, setReady] = useState(false);
   const { gun, finish, skin } = look;
   return (
     <section className="workshop">
+      {!ready && <Loader />}
       <div className="customize">
-        <small>WARRI WORKSHOP</small>
+        <small>LOADOUT</small>
         <h1>
           PICK YOUR <b>TOY GUN</b>
         </h1>
@@ -227,17 +234,14 @@ export default function Workshop({ look, change, back, play }) {
         </div>
       </div>
       <div className="display">
-        <Bench gun={gun} finish={finish} />
+        <Bench gun={gun} finish={finish} setReady={setReady} />
         <div className="benchName">
           {names[skin]}’s {designs[gun].name}
         </div>
       </div>
-      <button className="back" onClick={back}>
-        <ArrowLeft /> Change player
-      </button>
       <div className="ready">
         <button onClick={play}>
-          Play now <Play size={22} fill="currentColor" />
+          Done <Check strokeWidth={3.5} />
         </button>
       </div>
       <p>{designs[gun].description}</p>

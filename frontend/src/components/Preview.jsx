@@ -1,10 +1,12 @@
-import { useRef, useEffect } from "react";
+import Loader from "./Loader";
+import { useRef, useEffect, useState } from "react";
 import * as T from "three";
 import { showPose } from "../game/rig";
 import { stage, avatar, part } from "../game/models";
 import { isMobilePortrait } from "../game/landscape.js";
 
 export default function Preview({ look, pose, closeUp }) {
+  const [ready, setReady] = useState(false);
   const ref = useRef();
   const current = useRef(pose);
   const zoom = useRef(closeUp);
@@ -66,6 +68,7 @@ export default function Preview({ look, pose, closeUp }) {
         turn += e.key === "ArrowLeft" ? -0.32 : 0.32;
       }
     };
+    let first = true;
     renderer.setAnimationLoop((ms) => {
       if (isMobilePortrait()) return;
       const jumping = current.current === "Jump" || current.current === "Win";
@@ -86,6 +89,10 @@ export default function Preview({ look, pose, closeUp }) {
         cam.lookAt(headPosition.x, headPosition.y - 0.065, headPosition.z);
       }
       renderer.render(scene, cam);
+      if (first) {
+        first = false;
+        setReady(true);
+      }
     });
     return () => {
       el.onpointerdown = el.onpointermove = el.onkeydown = null;
@@ -93,11 +100,14 @@ export default function Preview({ look, pose, closeUp }) {
     };
   }, [look]);
   return (
-    <canvas
-      ref={ref}
-      tabIndex={0}
-      className="preview"
-      aria-label="Rotate character by dragging or using the arrow keys"
-    />
+    <>
+      {!ready && <Loader />}
+      <canvas
+        ref={ref}
+        tabIndex={0}
+        className="preview"
+        aria-label="Rotate character by dragging or using the arrow keys"
+      />
+    </>
   );
 }

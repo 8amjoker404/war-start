@@ -1,3 +1,4 @@
+import Loader from "./Loader";
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { playStory } from "../game/story";
@@ -6,6 +7,7 @@ import "./Story.css";
 
 export default function Story({ look, epilogue, finish, sound, mute }) {
   const canvas = useRef();
+  const [ready, setReady] = useState(false);
   const [line, setLine] = useState();
   useEffect(() => {
     const stop = playStory(
@@ -15,6 +17,7 @@ export default function Story({ look, epilogue, finish, sound, mute }) {
       storyAudio,
       setLine,
       finish,
+      () => setReady(true),
     );
     const skip = (e) => {
       if (e.code === "Escape") finish();
@@ -28,6 +31,7 @@ export default function Story({ look, epilogue, finish, sound, mute }) {
   return (
     <section className="street-film">
       <canvas ref={canvas} />
+      {!ready && <Loader />}
       {line &&
         (line[0] > 91 ? (
           <h1>

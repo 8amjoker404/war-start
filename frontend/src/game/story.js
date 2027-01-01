@@ -93,7 +93,7 @@ function broom(hand) {
   return brush;
 }
 
-export function playStory(canvas, look, epilogue, audio, caption, done) {
+export function playStory(canvas, look, epilogue, audio, caption, done, onReady) {
   const view = stage(canvas);
   const { scene, cam, renderer } = view;
   const { gate, latch, dad } = street(view);
@@ -323,6 +323,8 @@ export function playStory(canvas, look, epilogue, audio, caption, done) {
     });
     fx.draw(t * 1000);
     renderer.render(scene, cam);
+    onReady?.();
+    onReady = undefined;
     previous = t;
   });
   return () => {

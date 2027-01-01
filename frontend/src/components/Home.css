@@ -1,0 +1,158 @@
+.home {
+  position: absolute;
+  inset: 0;
+  text-transform: uppercase;
+  font: 700 clamp(14px, 1.45vw, 26px) var(--cond);
+}
+.home button,
+.loadout-tabs button {
+  text-transform: uppercase;
+}
+.podium {
+  position: absolute;
+  inset: 5% 30% 3%;
+  display: grid;
+  place-items: center;
+}
+.podium:before,
+.podium:after {
+  content: "";
+  position: absolute;
+  bottom: 6%;
+  width: min(94%, 44vh);
+  height: 8%;
+  border-radius: 50%;
+}
+.podium:before {
+  background: linear-gradient(90deg, #133f3b, #317269, #143a34);
+  box-shadow:
+    0 0.7vh #0c2826,
+    0 1.25vh #ffcf39,
+    0 2.7vh #112f2c,
+    0 4vh 2vh #40150b88;
+  border: 2px solid #ffffff38;
+}
+.podium:after {
+  background: radial-gradient(ellipse, #061b19ac, transparent 64%);
+}
+.podium canvas,
+.podium img {
+  position: absolute;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px #52160630);
+}
+.podium canvas {
+  opacity: 0;
+  touch-action: none;
+}
+.podium canvas.live {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: grab;
+}
+.podium canvas.live:active {
+  cursor: grabbing;
+}
+.podium canvas.live + img {
+  visibility: hidden;
+}
+.home-kit {
+  position: absolute;
+  bottom: 6%;
+  left: max(6%, env(safe-area-inset-left));
+  display: grid;
+  gap: 0.6em;
+  text-shadow: 0 2px 6px #45140b;
+}
+.home-kit h1 {
+  font: italic 900 min(9vw, 15vh)/0.96 var(--cond);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.home-kit span {
+  letter-spacing: 0.14em;
+  color: #ffeb80;
+}
+.home-kit button,
+.loadout-tabs button {
+  background: #113634;
+  box-shadow: 0 4px #071d19;
+  gap: 0.55em;
+  min-height: 44px;
+  padding: 0.7em 1.35em;
+}
+.home-kit button {
+  margin-top: 0.5em;
+  font-size: 1.12em;
+}
+.loadout-tabs {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 4%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  font:
+    700 clamp(14px, 1.3vw, 22px) "Barlow Condensed",
+    sans-serif;
+}
+.loadout-tabs button[aria-pressed="true"] {
+  background: #ffdf37;
+  color: #113634;
+}
+.studio .loadout-tabs button {
+  padding: 0.5em 1em;
+}
+.studio .home .ready button {
+  font: italic 900 clamp(24px, 3.25vw, 54px) var(--cond);
+  min-height: 48px;
+}
+@media (max-height: 520px) {
+  .loadout-tabs {
+    top: 8px;
+  }
+  .studio .city {
+    display: none;
+  }
+  .home-kit button {
+    margin-top: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .podium {
+    inset: 12% 7% 21%;
+    max-height: 136vw;
+  }
+  .home-kit {
+    bottom: 5%;
+    left: 5%;
+  }
+  .studio .home .ready {
+    bottom: 5%;
+  }
+  .loadout-tabs {
+    top: 10%;
+  }
+  .studio .location .city {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .loadout-tabs {
+    left: 44%;
+  }
+  .studio .loadout-tabs button {
+    padding: 0.45em 0.6em;
+  }
+  .studio .location .city {
+    display: none;
+  }
+  .home-kit button {
+    padding: 0.55em 0.85em;
+  }
+}

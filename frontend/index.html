@@ -66,41 +66,16 @@
         "contentLocation": { "@type": "City", "name": "Warri, Nigeria" }
       }
     </script>
+    <link rel="stylesheet" href="/src/loader.css" />
   </head>
   <body style="margin: 0; background: #123433">
     <div id="root">
-      <div
-        style="
-          min-height: 100dvh;
-          display: grid;
-          justify-items: center;
-          align-content: center;
-          gap: 20px;
-          text-align: center;
-          color: white;
-          font: 600 16px system-ui;
-          background: radial-gradient(#cf5526, #591d18);
-        "
-      >
-        <img
-          src="/banner.png"
-          width="1500"
-          height="500"
-          alt="Ada and Tobi in War Start"
-          style="width: min(100%, 1000px); height: auto"
-        />
-        <h1 style="margin: 0; font-size: clamp(18px, 3vw, 30px)">
-          War Start · Battle Royale in Warri, Nigeria
-        </h1>
-        <p style="max-width: 35em; margin: 0 20px">
-          Choose a handmade wooden toy and take on seven rivals in a 3D game of
-          tag. Hide in unfinished buildings and be the last player standing.
-        </p>
-        <progress
-          aria-label="Loading War Start"
-          style="width: min(70%, 360px); accent-color: #ffda28"
-        ></progress>
-        <noscript
+      <div class="war-loader">
+        <div class="war-mark" role="status" aria-label="Loading War Start">
+          WAR <b>START</b>
+        </div>
+        <div class="war-track" aria-hidden="true"></div>
+        <noscript style="font: 16px system-ui"
           >Enable JavaScript to play War Start in your browser.</noscript
         >
       </div>

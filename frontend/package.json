@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test --test-concurrency=1 tests/compound.mjs tests/rigged-avatar.mjs tests/landscape.mjs"
+    "test": "node --test --test-concurrency=1 tests/compound.mjs tests/rigged-avatar.mjs tests/landscape.mjs tests/game-feel.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^6.0.0",

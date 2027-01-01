@@ -483,3 +483,112 @@ canvas,
     font-size: 14px;
   }
 }
+
+.feel-settings {
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  padding: 10px 14px;
+  accent-color: #ffc233;
+}
+.feel-settings legend {
+  color: #ffd058;
+  font-weight: 700;
+}
+.feel-settings label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.feel-settings input[type="range"] {
+  flex: 1;
+  min-width: 50px;
+  width: 90px;
+}
+.feel-settings output {
+  width: 47px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.metrics {
+  position: absolute;
+  top: 43%;
+  left: 2%;
+  background: #101311d9;
+  color: #ffe296;
+  font: 12px monospace;
+  padding: 5px 9px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.sight {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  color: white;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000);
+  --gap: 8px;
+}
+.sight i {
+  position: absolute;
+  left: 1px;
+  bottom: 2px;
+  width: 2px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: rotate(var(--angle, 0deg)) translateY(calc(-1 * var(--gap)));
+  transition: transform 0.14s;
+}
+.sight i:nth-child(2) {
+  --angle: 90deg;
+}
+.sight i:nth-child(3) {
+  --angle: 180deg;
+}
+.sight i:nth-child(4) {
+  --angle: 270deg;
+}
+.sight.running {
+  --gap: 12px;
+}
+.sight.focused {
+  --gap: 4px;
+  color: #ffdd60;
+}
+.sight.hit {
+  color: #ffcf26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sight.fired i {
+    animation: pow-pulse 0.2s ease-out;
+  }
+  @keyframes pow-pulse {
+    from {
+      transform: rotate(var(--angle, 0deg)) translateY(-17px);
+    }
+  }
+}
+.transient {
+  animation: hide-hint 0.35s 4s forwards;
+}
+@keyframes hide-hint {
+  to {
+    opacity: 0;
+  }
+}
+.mobile .aim-toggle,
+.mobile .swap {
+  position: absolute;
+  bottom: 130%;
+  right: 80px;
+}
+.mobile .swap {
+  right: 136px;
+}
+.mobile button[aria-pressed="true"] {
+  background: #ffcb42;
+  color: #17130f;
+}

@@ -110,24 +110,6 @@
   font-size: 13px;
   color: #aecac0;
 }
-.loading-screen {
-  height: 100dvh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 16px;
-  color: #fff6dd;
-  background: radial-gradient(#cf5526, #591d18);
-}
-.loading-screen strong {
-  font:
-    italic 900 48px "Barlow Condensed",
-    sans-serif;
-}
-.loading-screen progress {
-  width: min(70vw, 320px);
-  accent-color: #ffdf37;
-}
 @media (any-pointer: coarse) and (orientation: landscape) {
   body {
     overscroll-behavior: none;
@@ -156,6 +138,8 @@
     font-size: 14px;
   }
   .setup .preview {
+    top: 10%;
+    height: 90%;
     left: 28%;
     width: 47%;
   }
@@ -224,7 +208,7 @@
   }
   .workshop .customize {
     width: 29%;
-    max-height: calc(100dvh - 134px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom));
   }
   .designs {
     gap: 8px;

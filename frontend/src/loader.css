@@ -1,0 +1,137 @@
+/* Also used by the initial HTML while the app bundle is in flight. */
+@font-face {
+  font-family: WarTitle;
+  src: url("../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2")
+    format("woff2");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+.war-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.36em;
+  color: #fff9e8;
+  font-size: min(15vw, 23dvh, 168px);
+  background:
+    url("/warri-skyline.svg") center bottom / max(100%, 126dvh) 46% no-repeat,
+    linear-gradient(0deg, #7b241a 0%, transparent 29%),
+    radial-gradient(ellipse at 50% 61%, #ffcf68, #e26b2b 51%, #8d2c1e 90%);
+}
+.war-loader:before,
+.war-loader:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.war-loader:before {
+  background: radial-gradient(#fff1bc4a 1.3px, transparent 1.6px) 0 0/10px 10px;
+  mask-image: linear-gradient(135deg, black, transparent 37% 63%, black);
+}
+.war-loader:after {
+  background: linear-gradient(
+    115deg,
+    #5c171838 19%,
+    #ffec9040 19% 19.6%,
+    transparent 19.6% 80%,
+    #ffec9040 80% 80.6%,
+    #5c171838 80.6%
+  );
+}
+.war-mark {
+  position: relative;
+  font:
+    italic 900 1em/0.93 WarTitle,
+    "Arial Black",
+    sans-serif;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  color: #fff9ea;
+  filter: drop-shadow(0 0.055em #132e2b) drop-shadow(0 0.06em 0.05em #70221499);
+  -webkit-text-stroke: 0.045em #132e2b;
+  paint-order: stroke fill;
+  transform: rotate(-4deg);
+}
+.war-mark b {
+  font-weight: inherit;
+  color: #ffdf32;
+}
+.war-mark:before {
+  content: "";
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  vertical-align: -0.015em;
+  margin-right: 0.12em;
+  background: url(/favicon.svg) center/contain no-repeat;
+  border: 0.027em solid #132e2b;
+  border-radius: 0.16em;
+  transform: skewX(-9deg);
+}
+.war-track {
+  width: 2.7em;
+  height: max(7px, 0.073em);
+  background: #133431;
+  padding: 3px;
+  box-sizing: content-box;
+  transform: skewX(-15deg);
+  overflow: hidden;
+  box-shadow: 0 2px #591c1566;
+}
+.war-track:before {
+  content: "";
+  display: block;
+  width: 36%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffdf32 0 calc(20% - 3px),
+    transparent calc(20% - 3px) 20%
+  );
+  animation: war-travel 1.35s ease-in-out infinite alternate;
+}
+@keyframes war-travel {
+  to {
+    transform: translateX(180%);
+  }
+}
+.war-loader .war-cancel,
+.war-loader .war-error button {
+  font:
+    700 16px system-ui,
+    sans-serif;
+  padding: 11px 22px;
+  border: 1px solid #fff6;
+  color: #fff9e8;
+  background: #102e2be6;
+  border-radius: 5px;
+}
+.war-loader .war-cancel {
+  position: absolute;
+  bottom: max(6%, env(safe-area-inset-bottom));
+}
+.war-error {
+  font:
+    700 16px system-ui,
+    sans-serif;
+  color: #142e2a;
+}
+.war-loader.compact {
+  position: relative;
+  inset: auto;
+  font-size: 32px;
+  padding: 24px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .war-track:before {
+    animation: none;
+    width: 100%;
+  }
+}

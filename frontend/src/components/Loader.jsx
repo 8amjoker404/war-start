@@ -1,28 +1,21 @@
-import { Plane, Skull } from "lucide-react";
-export default function Loader({ status }) {
-  const [progress, label] = status;
+export default function Loader({ cancel, retry, compact = false }) {
   return (
-    <div className="deploy" role="status">
-      <strong>
-        <Skull />
-        WAR START
-      </strong>
-      <div className="flightPath">
-        <Plane size={55} />
+    <div className={"war-loader" + (compact ? " compact" : "")}>
+      <div className="war-mark" role="status" aria-label="Loading War Start">
+        WAR <b>START</b>
       </div>
-      <div className="loadPanel">
-        <small>SOLO BATTLE ROYALE</small>
-        <h2>Sunset Cay</h2>
-        <div className="loadLabel">
-          {label}
-          <output>{progress}%</output>
+      {retry ? (
+        <div className="war-error" role="alert">
+          Something went wrong. <button onClick={retry}>Retry</button>
         </div>
-        <progress aria-label="Match preparation" max="100" value={progress} />
-        <p>
-          Travel faster on the bridges. Wade through the shallows to make a
-          splash.
-        </p>
-      </div>
+      ) : (
+        <div className="war-track" aria-hidden="true" />
+      )}
+      {cancel && (
+        <button className="war-cancel" onClick={cancel}>
+          Cancel
+        </button>
+      )}
     </div>
   );
 }

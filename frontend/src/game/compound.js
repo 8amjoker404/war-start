@@ -149,9 +149,10 @@ export function aim(yaw, pitch) {
     y: Math.sin(pitch),
   };
 }
-export function target(p, players) {
-  const o = eye(p),
-    d = aim(p.yaw, p.pitch);
+export function target(p, players, sight) {
+  const from = eye(p);
+  const o = sight?.origin ?? from,
+    d = sight?.direction ?? aim(p.yaw, p.pitch);
   let best = obstruction(o, d),
     hit;
   for (const q of players) {
@@ -169,6 +170,19 @@ export function target(p, players) {
       best = t;
       hit = q;
     }
+  }
+  // A shoulder camera can see round a corner where the player cannot tag.
+  if (hit && sight) {
+    const dx = o.x + d.x * best - from.x,
+      dy = o.y + d.y * best - from.y,
+      dz = o.z + d.z * best - from.z;
+    const length = Math.hypot(dx, dy, dz);
+    if (
+      length > 0 &&
+      obstruction(from, { x: dx / length, y: dy / length, z: dz / length }) <
+        length
+    )
+      return;
   }
   return hit;
 }

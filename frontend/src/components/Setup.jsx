@@ -75,7 +75,7 @@ export default function Setup({ look, change, play }) {
       <div className="customize">
         <small>PICK YOUR PLAYER</small>
         <h1>
-          CREATE <b>YOUR LOOK</b>
+          CHOOSE <b>PLAYER</b>
         </h1>
         <div className="sex">
           {names.map((name, i) => (
@@ -135,7 +135,7 @@ export default function Setup({ look, change, play }) {
       </div>
       <div className="ready">
         <button onClick={play}>
-          Workshop <Check strokeWidth={3.5} />
+          Done <Check strokeWidth={3.5} />
         </button>
       </div>
     </section>
