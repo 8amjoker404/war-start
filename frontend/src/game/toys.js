@@ -50,3 +50,42 @@ export function finishToy(toy, finish) {
     }
   });
 }
+
+let shakaTemplate, shakaRequest;
+export function loadShakabulaa() {
+  shakaRequest ??= new GLTFLoader()
+    .loadAsync("/guns/shakabula.glb")
+    .then((file) => {
+      shakaTemplate = file.scene;
+    })
+    .catch((error) => {
+      shakaRequest = null;
+      throw error;
+    });
+  return shakaRequest;
+}
+
+export function shakabulaa(parent, finish) {
+  const toy = new T.Group();
+  const model = shakaTemplate.clone();
+  // The supplied mesh points along -X. Match the +Z carry axis of both sticks.
+  model.rotation.y = Math.PI / 2;
+  model.scale.setScalar(0.63);
+  model.position.set(0, -0.075, 0.135);
+  toy.add(model);
+  // The original bindings are baked into a single texture. Keep them intact.
+  if (finish) {
+    const material = new T.MeshStandardMaterial({
+      color: finishes[finish].color,
+    });
+    const band = new T.CylinderGeometry(0.071, 0.071, 0.018, 20);
+    for (let i = 0; i < 3; i++) {
+      const wrap = new T.Mesh(band, material);
+      wrap.position.set(0, -0.19 + i * 0.021, 0.455 - i * 0.004);
+      wrap.rotation.x = -0.16;
+      toy.add(wrap);
+    }
+  }
+  parent.add(toy);
+  return toy;
+}

@@ -27,7 +27,7 @@ import { soundContext, useMusic } from "./game/music";
 import "@fontsource/anton/400.css";
 import "./App.css";
 
-import { names, designs, finishes } from "./game/catalog";
+import { names, designs, finishes, portraitKey } from "./game/catalog";
 const FeelSettings = lazy(() => import("./components/FeelSettings"));
 import { requestLandscape } from "./game/landscape.js";
 function Match({ startRound, look, finish, menu, help }) {
@@ -218,7 +218,7 @@ export default function App() {
     try {
       const runtime = game || (await import("./game/runtime.js"));
       if (id !== request.current) return;
-      if (menu) await runtime.loadSkin(selection.skin);
+      if (menu) await runtime.loadSkin(selection.skin, selection.gun);
       else {
         runtime.unlock();
         await runtime.loadCharacters();
@@ -240,7 +240,7 @@ export default function App() {
     if (look.body || look.legs || look.outfit || look.finish) {
       try {
         localStorage.setItem("warPortrait", game.lineup(look));
-        localStorage.setItem("warPortraitKey", JSON.stringify(look));
+        localStorage.setItem("warPortraitKey", portraitKey(look));
       } catch (error) {
         console.warn("Using default player preview", error);
       }
@@ -407,7 +407,15 @@ export default function App() {
                     play={done}
                   />
                 ) : (
-                  <game.Workshop look={look} change={change} play={done} />
+                  <game.Workshop
+                    look={look}
+                    change={(value) =>
+                      value.gun === 2 && look.gun !== 2
+                        ? prepare("workshop", value)
+                        : change(value)
+                    }
+                    play={done}
+                  />
                 )}
               </>
             ) : (
@@ -434,10 +442,6 @@ export default function App() {
               ? () => prepare(loading.destination, loading.selection)
               : undefined
           }
-          cancel={() => {
-            request.current++;
-            status(null);
-          }}
         />
       )}
       {help && (
@@ -456,7 +460,7 @@ export default function App() {
             </Suspense>
             <p>
               Open Loadout to choose a player, wooden toy and binding color.
-              Select Done, then Start. Drag to inspect it. Both designs play the
+              Select Done, then Start. Drag to inspect it. All toys play the
               same.
             </p>
             <p>

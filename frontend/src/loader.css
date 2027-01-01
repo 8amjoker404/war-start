@@ -102,7 +102,6 @@
     transform: translateX(180%);
   }
 }
-.war-loader .war-cancel,
 .war-loader .war-error button {
   font:
     700 16px system-ui,
@@ -112,10 +111,6 @@
   color: #fff9e8;
   background: #102e2be6;
   border-radius: 5px;
-}
-.war-loader .war-cancel {
-  position: absolute;
-  bottom: max(6%, env(safe-area-inset-bottom));
 }
 .war-error {
   font:

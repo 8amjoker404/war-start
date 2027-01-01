@@ -1,8 +1,9 @@
 import { characterScale } from "./compound.js";
-import { finishToy, tripleStick } from "./toys.js";
+import { hasCustomRig } from "./catalog.js";
+import { finishToy, tripleStick, shakabulaa } from "./toys.js";
 import {
   getPortrait,
-  getAda,
+  getRig,
   names,
   complexions,
   shirts,
@@ -133,6 +134,7 @@ export function stage(canvas) {
 }
 
 export function wooden(parent, { gun = 0, finish = 0 } = {}) {
+  if (gun === 2) return shakabulaa(parent, finish);
   const toy = gun === 1 ? tripleStick(parent) : twinStick(parent);
   finishToy(toy, finish);
   return toy;
@@ -251,8 +253,14 @@ export function avatar(
     portrait: provided,
   },
 ) {
-  if (index === 1 && !provided)
-    return riggedAvatar(parent, getAda(), { gun, finish }, wooden);
+  if (hasCustomRig(index) && !provided)
+    return riggedAvatar(
+      parent,
+      getRig(index),
+      { gun, finish },
+      wooden,
+      names[index],
+    );
   const female = index % 2 === 1,
     kit = outfits[outfit] || outfits[0];
   const portrait = provided ?? getPortrait(index);

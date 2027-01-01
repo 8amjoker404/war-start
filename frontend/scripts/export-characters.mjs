@@ -15,9 +15,20 @@ await copyFile(
   "../ui/glbs/wooden_toy_gun.glb",
   "public/guns/wooden_toy_gun.glb",
 );
+await copyFile(
+  "../ui/new-charahers/shakabula.glb",
+  "public/guns/shakabula.glb",
+);
 const toy = await readFile("public/guns/wooden_toy_gun.glb");
 await loadToy(toy.buffer.slice(toy.byteOffset, toy.byteOffset + toy.length));
 for (const [skin, name] of names.entries()) {
+  if (name === "Emmy") {
+    await copyFile(
+      "../ui/new-charahers/emmy.glb",
+      "public/characters/Emmy.glb",
+    );
+    continue;
+  }
   if (name === "Ada") {
     await copyFile("../ui/glbs/ada_v2_rigged.glb", "public/characters/Ada.glb");
     continue;

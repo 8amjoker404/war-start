@@ -1,3 +1,4 @@
+import { hasCustomRig } from "../game/catalog";
 import { names, shirts, shorts } from "../game/characters";
 import { useState } from "react";
 import { poses } from "../game/rig";
@@ -88,8 +89,8 @@ export default function Setup({ look, change, play }) {
             </button>
           ))}
         </div>
-        {look.skin === 1 && <p>Ada’s original outfit</p>}
-        {look.skin !== 1 &&
+        {hasCustomRig(look.skin) && <p>{names[look.skin]}’s original outfit</p>}
+        {!hasCustomRig(look.skin) &&
           Object.entries(styles).map(([key, colors]) => (
             <div className="customRow" key={key}>
               <button
@@ -119,7 +120,7 @@ export default function Setup({ look, change, play }) {
           Level {rank} <span>{xp % 100} / 100 XP</span>
         </div>
         <progress max="100" value={xp % 100} />
-        {look.skin !== 1 &&
+        {!hasCustomRig(look.skin) &&
           outfits.map((kit, i) => (
             <button
               key={kit.name}

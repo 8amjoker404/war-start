@@ -1,5 +1,6 @@
 import { ChaseCamera, preferences, sensitivity } from "./gameFeel.js";
 import { soundContext } from "./music.js";
+import { names, designs, finishes } from "./catalog.js";
 import { complexions } from "./characters.js";
 import { advance, player } from "./simulation.js";
 import { bursts, finalShot, flyIn, tagOut } from "./highlights.js";
@@ -223,11 +224,11 @@ export function startRound(canvas, controls, look, update, finish) {
       pitch = pose = 0;
       jump = fire = human.trigger = false;
       for (let i = 1; i < 8; i++) {
-        const bot = player(i, i % 4, true);
+        const bot = player(i, i % names.length, true);
         bot.p.look = {
           skin: bot.p.skin,
-          gun: i % 2,
-          finish: i % 4,
+          gun: i % designs.length,
+          finish: i % finishes.length,
           outfit: Math.floor(i / 4),
         };
         room.seats.set(i, bot);

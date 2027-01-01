@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Backpack, Play } from "lucide-react";
-import { names, designs } from "../game/catalog.js";
+import { names, designs, portraitKey, hasCustomRig } from "../game/catalog.js";
 import "./Home.css";
 
 export default function Home({ look, play, loadout }) {
@@ -30,14 +30,22 @@ export default function Home({ look, play, loadout }) {
   }, [look]);
   const name = names[look.skin];
   const portrait =
-    localStorage.warPortraitKey === JSON.stringify(look) &&
+    localStorage.warPortraitKey === portraitKey(look) &&
     localStorage.warPortrait;
   return (
     <section className="home" aria-label="Lobby">
       <div className="podium">
         <canvas ref={canvas} className="preview" aria-hidden="true" />
         <img
-          src={portrait || "/lineup/" + look.skin + "-" + look.gun + ".webp"}
+          src={
+            portrait ||
+            "/lineup/" +
+              look.skin +
+              "-" +
+              look.gun +
+              ".webp" +
+              (hasCustomRig(look.skin) ? "?grip=2" : "")
+          }
           alt={name + " with " + designs[look.gun].name}
           draggable="false"
         />

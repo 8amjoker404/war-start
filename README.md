@@ -12,17 +12,17 @@ npm ci
 npm run dev
 ```
 
-Open the printed URL. **Start** uses your saved player and toy. **Loadout** opens the **Character** and **Toy guns** tabs. Select an outfit, rotate the model, preview animations or download the selected rig as a **GLB**. Choose Twin Stick or Triple Stick and a binding color. Both designs have the same tagging rules. **Done** returns home. The browser remembers your selections. Each round has a 30-second playable warm-up. At zero everyone moves to a separate spawn. Three tags put you out. The last player standing wins.
+Open the printed URL. **Start** uses your saved player and toy. **Loadout** opens the **Character** and **Toy guns** tabs. Select an outfit, rotate the model, preview animations or download the selected rig as a **GLB**. Choose Twin Stick, Triple Stick or Shakabulaa and a binding color. All three designs have the same tagging rules. **Done** returns home. The browser remembers your selections. Each round has a 30-second playable warm-up. At zero everyone moves to a separate spawn. Three tags put you out. The last player standing wins.
 
 ## Character workshop
 
-Open [Tobi](frontend/public/characters/Tobi.glb), [Ada](frontend/public/characters/Ada.glb), [Kewe](frontend/public/characters/Kewe.glb) or [Fegiro](frontend/public/characters/Fegiro.glb) in Blender through **File → Import → glTF 2.0**. Select the armature and use the Action Editor to switch clips. Compare silhouettes and gestures against the [pose sheet](ui/charater-sheet.jpeg) and [male](ui/home/male.jpeg) and [female](ui/home/femaie.jpeg) setup references.
+Open [Tobi](frontend/public/characters/Tobi.glb), [Ada](frontend/public/characters/Ada.glb), [Kewe](frontend/public/characters/Kewe.glb), [Fegiro](frontend/public/characters/Fegiro.glb) or [Emmy](frontend/public/characters/Emmy.glb) in Blender through **File → Import → glTF 2.0**. Select the armature and use the Action Editor to switch clips. Compare silhouettes and gestures against the [pose sheet](ui/charater-sheet.jpeg) and [male](ui/home/male.jpeg) and [female](ui/home/femaie.jpeg) setup references.
 
 ![Tobi and Ada](characters.png)
 
 ![Kewe and Fegiro](kewe-fegiro.png)
 
-Ada uses the complete textured model and skeleton from `ui/glbs/ada_v2_rigged.glb`, served as `frontend/public/characters/Ada.glb`. Her supplied Walking and Running clips drive forward locomotion, while the gameplay rig controls aiming, other stances, jumps and elimination. She keeps her original outfit. The other three characters use adapted heads and baked colors from the supplied cartoon models in `ui/glbs`, with procedural bodies and morph targets for blinking and mouth movement. All four are available in the wardrobe and as bots.
+Ada uses the complete textured model and skeleton from `ui/glbs/ada_v2_rigged.glb`, served as `frontend/public/characters/Ada.glb`. Her supplied Walking and Running clips drive forward locomotion, while the gameplay rig controls aiming, other stances, jumps and elimination. Emmy uses the same animation system with his own rig and locomotion clips from `ui/new-charahers/emmy.glb`. Both keep their original outfits. Shakabulaa uses `ui/new-charahers/shakabula.glb` with optional colored wraps. The other three characters use adapted heads and baked colors from the supplied cartoon models in `ui/glbs`, with procedural bodies and morph targets for blinking and mouth movement. All five are available in the wardrobe and as bots.
 
 | Source | What to change |
 | --- | --- |
@@ -32,14 +32,14 @@ Ada uses the complete textured model and skeleton from `ui/glbs/ada_v2_rigged.gl
 | [toys.js](frontend/src/game/toys.js) | Imported wooden toy, grip alignment and bindings |
 | [models.js](frontend/src/game/models.js) | Face, hair, garments, joint placement and wooden toy |
 | [rig.js](frontend/src/game/rig.js) | Bone binding, walking and running, hand placement, animation previews |
-| [rigged-avatar.js](frontend/src/game/rigged-avatar.js) | Ada’s imported skeleton, native locomotion clips and gameplay pose mapping |
+| [rigged-avatar.js](frontend/src/game/rigged-avatar.js) | Ada and Emmy’s imported skeletons, native locomotion clips and gameplay pose mapping |
 | [capture.json](frontend/src/game/capture.json) | Existing walk, run and jump samples |
 | [Preview.jsx](frontend/src/components/Preview.jsx) | Platform, character lighting and rotation |
 | [export.js](frontend/src/game/export.js) | Sampling the ten actions into glTF animation tracks |
 | [simulation.js](frontend/src/game/simulation.js) | Bot decisions, movement and tagging |
 | [site.js](frontend/src/game/site.js) and [surroundings.js](frontend/src/game/surroundings.js) | Materials, buildings, plants and skyline |
 
-To rebuild the character GLBs and copy the wooden toy from `ui/glbs`, run `node scripts/export-characters.mjs` in `frontend`. This copies Ada’s supplied rigged GLB directly and rebuilds the other three characters. Generated clips last two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
+To rebuild the character GLBs and copy the wooden toy from `ui/glbs`, run `node scripts/export-characters.mjs` in `frontend`. This copies the supplied Emmy, Shakabulaa and Ada GLBs directly and rebuilds the other three characters. Generated clips last two seconds at 24 samples per second. Walk and run are in place. Gameplay drives travel separately.
 
 ## Play
 

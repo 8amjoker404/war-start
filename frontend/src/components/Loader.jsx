@@ -1,4 +1,4 @@
-export default function Loader({ cancel, retry, compact = false }) {
+export default function Loader({ retry, compact = false }) {
   return (
     <div className={"war-loader" + (compact ? " compact" : "")}>
       <div className="war-mark" role="status" aria-label="Loading War Start">
@@ -10,11 +10,6 @@ export default function Loader({ cancel, retry, compact = false }) {
         </div>
       ) : (
         <div className="war-track" aria-hidden="true" />
-      )}
-      {cancel && (
-        <button className="war-cancel" onClick={cancel}>
-          Cancel
-        </button>
       )}
     </div>
   );

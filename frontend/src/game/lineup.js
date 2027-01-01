@@ -48,7 +48,7 @@ export function lineup(look) {
 
 export async function animatePortrait(canvas, look, signal) {
   if (signal.aborted) return;
-  await loadSkin(look.skin);
+  await loadSkin(look.skin, look.gun);
   if (signal.aborted) return;
   const { scene, cam, renderer, model, dispose } = portraitStage(canvas, look);
   let elapsed = 0,

@@ -1,16 +1,17 @@
+import { handholds } from "./handholds.js";
 import * as T from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { animate, configureFade, joint } from "./rig.js";
 
 // Keep gameplay's control bones separate from the imported Mixamo skeleton.
 // This preserves stance, hand IK, hit reactions and falls for the new body.
-export function riggedAvatar(parent, file, look, wooden) {
-  if (!file) throw Error("Ada's rigged model has not loaded");
+export function riggedAvatar(parent, file, look, wooden, character = "Ada") {
+  if (!file) throw Error(character + "'s rigged model has not loaded");
   const g = new T.Group();
-  g.name = "Ada";
+  g.name = character;
   parent.add(g);
   const body = clone(file.scene);
-  body.name = "AdaRigged";
+  body.name = character + "Rigged";
   body.scale.setScalar(2.1 / 2.2);
   g.add(body);
   let mesh;
@@ -22,7 +23,7 @@ export function riggedAvatar(parent, file, look, wooden) {
     node.frustumCulled = false;
     if (node.isSkinnedMesh) mesh = node;
   });
-  if (!mesh) throw Error("Ada's model is missing a skinned mesh");
+  if (!mesh) throw Error(character + "'s model is missing a skinned mesh");
 
   const hips = joint(g, "hips", 0, 0.93);
   const torso = joint(hips, "spine", 0, 0.01);
@@ -46,7 +47,7 @@ export function riggedAvatar(parent, file, look, wooden) {
   const bone = (name) => {
     // GLTFLoader sanitizes ':' from Mixamo names.
     const found = body.getObjectByName("mixamorig" + name);
-    if (!found) throw Error("Ada's rig is missing " + name);
+    if (!found) throw Error(character + "'s rig is missing " + name);
     return found;
   };
   const bindings = [];
@@ -81,12 +82,14 @@ export function riggedAvatar(parent, file, look, wooden) {
     bind(limb.elbow, side + "ForeArm", side + "Hand");
     bind(limb.hand, side + "Hand");
   }
+  const carry = handholds(bone, blaster, look.gun);
   const sourceHips = bone("Hips");
   const hipRest = sourceHips.position.clone();
   const mixer = new T.AnimationMixer(body);
   const actions = ["Walking", "Running"].map((name) => {
     const clip = T.AnimationClip.findByName(file.animations, name);
-    if (!clip) throw Error("Ada's model is missing the " + name + " clip");
+    if (!clip)
+      throw Error(character + "'s model is missing the " + name + " clip");
     const action = mixer.clipAction(clip);
     action.play();
     return action;
@@ -119,10 +122,13 @@ export function riggedAvatar(parent, file, look, wooden) {
         sourceHips.position.y =
           hipRest.y + (hips.position.y - 0.93) / body.scale.y;
       g.updateWorldMatrix(true, true);
+      carry();
     },
   };
   function pose(t, mode, speed = 0, motion) {
     animate(rig, t, mode, speed, motion);
+    // Keep the stock close enough for the shorter imported forearms.
+    if (blaster.visible) blaster.position.z = mode === "preview" ? 0.32 : 0.23;
     locomotion =
       speed > 0.05 &&
       !(motion?.crouch > 0.05) &&

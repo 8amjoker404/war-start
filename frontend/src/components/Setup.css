@@ -362,3 +362,6 @@ main.studio {
     height: 4.8vh;
   }
 }
+.sex button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
